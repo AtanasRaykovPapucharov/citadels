@@ -13,6 +13,11 @@ async function applyQuasarLang (loc) {
     Quasar.lang.set(pack.default)
   } catch (e) { /* не е критично */ }
   document.documentElement.lang = loc
+  // заглавие и описание в <head> според езика
+  const app = (messages[loc] || messages.bg).app
+  document.title = app.docTitle
+  const d = document.querySelector('meta[name="description"]')
+  if (d) d.setAttribute('content', app.docDesc)
 }
 
 export default defineBoot(({ app }) => {

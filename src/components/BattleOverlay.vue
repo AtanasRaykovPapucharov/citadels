@@ -71,7 +71,7 @@
           </button>
           <button class="act ghost" @click="itemsOpen = false"><q-icon name="arrow_back" /><span>{{ $t('battle.back') }}</span></button>
         </div>
-        <div v-else class="result">
+        <div v-else-if="!locked" class="result">
           <div class="res f-display" :class="b.over">{{ b.over === 'win' ? $t('battle.victory') : b.over === 'flee' ? $t('battle.escaped') : $t('battle.defeat') }}</div>
           <button class="btn-epic" @click="finish">{{ $t('battle.cont') }}</button>
         </div>
@@ -109,10 +109,12 @@ const hurtFx = ref(false)
 const shakeFx = ref(false)
 const enemyHit = ref(false)
 let lid = 0
+let finished = false
 
 watch(() => props.spec, s => {
   if (!s) { b.value = null; return }
   b.value = createBattle(s.enemy)
+  finished = false
   log.value = []; floaters.value = []; itemsOpen.value = false; rollShow.value = false; locked.value = false
   audio.play('battle_start')
   skyPulse(1.2)
@@ -177,7 +179,7 @@ async function doAct (action, item) {
   locked.value = false
 }
 
-function finish () { emit('done', b.value.over) }
+function finish () { if (finished || !b.value) return; finished = true; emit('done', b.value.over) }
 </script>
 
 <style lang="scss" scoped>

@@ -158,7 +158,7 @@ function end (ok) {
   audio.play(ok ? 'triumph' : 'defeat')
   skyPulse(ok ? 1.5 : 0.8)
 }
-function finish () { const r = result.value; clearAll(); emit('done', r) }
+function finish () { if (!result.value) return; const r = result.value; result.value = null; clearAll(); emit('done', r) }
 
 function onKey (e) {
   if (!props.spec) return

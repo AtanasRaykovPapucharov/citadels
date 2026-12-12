@@ -1,5 +1,5 @@
 export default {
-  app: { title1: 'Citadels', title2: 'of the Wind', kicker: 'An interactive gamebook', tagline: 'The sky feeds on songs. The earth is a white sea.<br>And you carry a compass that points at what you will lose.', footer: 'An original story inspired by John Brosnan’s Sky Lords trilogy' },
+  app: { docTitle: 'Citadels of the Wind', docDesc: 'An interactive gamebook: living citadels in the sky, a sea of fog, battles, puzzles and ten endings.', title1: 'Citadels', title2: 'of the Wind', kicker: 'An interactive gamebook', tagline: 'The sky feeds on songs. The earth is a white sea.<br>And you carry a compass that points at what you will lose.', footer: 'An original story inspired by John Brosnan’s Sky Lords trilogy' },
   gate: { wake: 'Touch to wake the wind', sub: 'best with headphones' },
   menu: { start: 'Begin the story', newStory: 'New story', cont: 'Continue', endings: 'Endings', codex: 'Codex', settings: 'Settings', language: 'Language' },
   confirmNew: { title: 'New story?', msg: 'Your current story will be lost. Discovered endings and the codex remain.', no: 'No', yes: 'Start over' },

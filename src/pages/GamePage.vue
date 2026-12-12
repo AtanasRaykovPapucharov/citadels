@@ -7,7 +7,7 @@
     />
 
     <StoryPanel
-      :key="panelKey" ref="panel" :hidden="panelHidden" :busy="busy"
+      :key="panelKey" ref="panel" :hidden="panelHidden" :busy="busy" :paused="dialogOpen"
       @choose="choose" @ending="showEnding" @timeout="onTimeout"
     />
 
@@ -90,6 +90,7 @@ const settings = ref(false)
 let pending = null
 const shownChapters = new Set()
 
+const dialogOpen = computed(() => inv.value || journal.value || settings.value || !!compass.value || !!timeoutMsg.value)
 const panelHidden = computed(() => textHidden.value || !!chapter.value || !!endingId.value || !!battle.value || !!puzzle.value)
 
 function onNode (first = false) {
@@ -145,20 +146,19 @@ function finishPending (outcome) {
   busy.value = false
 }
 
-function diceDone () { dice.value = null; finishPending(pending ? pending.outcome : null) }
+function diceDone () { if (!dice.value) return; dice.value = null; finishPending(pending ? pending.outcome : null) }
 
 function battleDone (result) {
   const spec = battle.value
+  if (!spec) return // двойно докосване по време на затварянето
   battle.value = null
-  const out = game.outcomeFrom(spec, result)
-  // загубена битка, която не води до смърт — оцеляваш на косъм
-  if (result === 'lose' && out.to !== 'end_lost' && game.dah <= 0) game.dah = 1
-  if (result === 'lose' && spec.enemy === 'xera' && game.glas <= 0 && out.to !== 'end_silence') game.glas = 0
-  finishPending(out)
+  // загубена битка, която не води до смърт — store-ът те пощадява (outcome.spare)
+  finishPending(game.outcomeFrom(spec, result))
 }
 
 function puzzleDone (result) {
   const spec = puzzle.value
+  if (!spec) return
   puzzle.value = null
   finishPending(game.outcomeFrom(spec, result))
 }
@@ -193,7 +193,7 @@ function showEnding () {
   audio.play('gong')
   skyPulse(2)
 }
-function restart () { endingId.value = null; shownChapters.clear(); game.newGame(); panelKey.value++ }
+function restart () { if (!endingId.value) return; endingId.value = null; shownChapters.clear(); game.newGame(); panelKey.value++ }
 function toEndings () { endingId.value = null; router.push({ name: 'endings' }) }
 function home () { settings.value = false; endingId.value = null; router.push({ name: 'title' }) }
 
@@ -207,7 +207,7 @@ function updateFrame () {
 watch(panelHidden, updateFrame)
 
 function onKey (e) {
-  if (busy.value || chapter.value || dice.value || endingId.value || compass.value || battle.value || puzzle.value) return
+  if (busy.value || chapter.value || dice.value || endingId.value || dialogOpen.value || battle.value || puzzle.value || textHidden.value) return
   const n = parseInt(e.key, 10)
   if (n >= 1 && n <= 9 && panel.value && panel.value.showChoices) {
     const c = game.choices[n - 1]

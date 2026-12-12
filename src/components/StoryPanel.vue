@@ -26,7 +26,7 @@
             <button class="btn-epic" @click.stop="$emit('ending')">{{ $t('story.closeBook') }}</button>
           </div>
           <div v-else-if="showChoices" class="choices">
-            <div v-if="timerOn" class="timer" :class="{ low: timeLeft <= 3 }">
+            <div v-if="timerOn" class="timer" :class="{ low: timeLeft <= 3, paused: paused }">
               <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" class="tr" /><circle cx="18" cy="18" r="16" class="tv" :style="{ strokeDashoffset: 100.5 * (1 - timeLeft / timerTotal) }" /></svg>
               <span>{{ $t('story.timeLeft', { n: Math.ceil(timeLeft) }) }}</span>
             </div>
@@ -50,12 +50,12 @@ import { audio } from 'src/audio/AudioEngine'
 import ArtPlate from './ArtPlate.vue'
 import ChoiceButton from './ChoiceButton.vue'
 
-const props = defineProps({ hidden: Boolean, busy: Boolean })
+const props = defineProps({ hidden: Boolean, busy: Boolean, paused: Boolean })
 const emit = defineEmits(['choose', 'ending', 'timeout'])
 const game = useGameStore()
 const meta = useMetaStore()
 const { L, loc } = useLoc()
-const { tm } = useI18n()
+const { tm, rt } = useI18n()
 const scroller = ref(null)
 const done = ref(false)
 const showChoices = ref(false)
@@ -68,7 +68,7 @@ let tick = null
 const node = computed(() => game.node)
 const reduced = computed(() => meta.settings.reducedMotion)
 const seed = computed(() => (game.seed % 997) + game.turn)
-const kicker = computed(() => node.value.kicker ? L(node.value.kicker) : (tm('acts')[node.value.act] || ''))
+const kicker = computed(() => node.value.kicker ? L(node.value.kicker) : (tm('acts')[node.value.act] ? rt(tm('acts')[node.value.act]) : ''))
 const speed = computed(() => ({ slow: 55, normal: 26, fast: 11, instant: 0 }[meta.settings.textSpeed] ?? 26))
 
 const words = computed(() => {
@@ -89,23 +89,26 @@ const totalMs = computed(() => {
   return (last.length ? last[last.length - 1].d : 0) + 500
 })
 
+// Таймер с пауза: спира, докато текстът е скрит или е отворен диалог, и продължава оттам
 function stopTimer () { clearInterval(tick); tick = null; timerOn.value = false }
-function startTimer () {
+function armTimer () {
   stopTimer()
   const tm = node.value.timer
-  if (!tm || meta.settings.relaxed || props.hidden) return
+  if (!tm || meta.settings.relaxed) return
   timerTotal.value = tm.sec
   timeLeft.value = tm.sec
   timerOn.value = true
   let last = performance.now()
   let lastSec = Math.ceil(tm.sec)
   tick = setInterval(() => {
-    if (props.busy) { stopTimer(); return }
     const now = performance.now()
-    timeLeft.value = Math.max(0, timeLeft.value - (now - last) / 1000)
+    const dt = (now - last) / 1000
     last = now
-    const s = Math.ceil(timeLeft.value)
-    if (s !== lastSec) { lastSec = s; if (s <= 3 && s > 0) audio.play('tick') }
+    if (props.busy) { stopTimer(); return }
+    if (props.hidden || props.paused || meta.settings.relaxed) return
+    timeLeft.value = Math.max(0, timeLeft.value - dt)
+    const sec = Math.ceil(timeLeft.value)
+    if (sec !== lastSec) { lastSec = sec; if (sec <= 3 && sec > 0) audio.play('tick') }
     if (timeLeft.value <= 0) { stopTimer(); emit('timeout') }
   }, 100)
 }
@@ -133,14 +136,14 @@ watch(() => game.nodeId + ':' + game.turn, async () => {
 })
 watch(showChoices, async v => {
   if (!v) return
-  startTimer()
+  armTimer()
   await nextTick()
   const el = scroller.value
   if (el && el.scrollHeight > el.clientHeight * 1.15 && window.innerWidth < 1024) {
     setTimeout(() => el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }), 450)
   }
 })
-watch(() => props.hidden, h => { if (h) stopTimer() })
+watch(() => meta.settings.relaxed, r => { if (r) stopTimer() })
 
 function onKey (e) {
   if (e.key === ' ' || e.key === 'Enter') { if (!showChoices.value) { skip(); e.preventDefault() } }
@@ -188,6 +191,7 @@ defineExpose({ skip, showChoices })
   &.low { animation: urg .5s ease-in-out infinite alternate; }
 }
 @keyframes urg { to { color: #fff; transform: scale(1.06); } }
+.timer.paused { opacity: .5; animation: none; }
 .end-cta { margin: 18px 0 8px; text-align: center; animation: choice-pop 1s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes choice-pop { from { opacity: 0; transform: translateY(16px) scale(.96); filter: blur(6px); } }
 .tap-hint { text-align: center; font: 600 11px var(--f-ui); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); opacity: .6; margin: 14px 0; animation: hint 2s ease-in-out infinite; }

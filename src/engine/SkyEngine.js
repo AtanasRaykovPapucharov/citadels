@@ -885,7 +885,8 @@ export class SkyEngine {
     this.bolt.geometry.attributes.position.needsUpdate = true
     this.flash = 1
     const dist = start.distanceTo(this.camera.position)
-    if (this.onThunder) this.onThunder(Math.min(1, 900 / dist), Math.min(2.5, dist / 900))
+    // ръчно извиканата мълния е само визуална — звукът идва от историята
+    if (this.onThunder && !manual) this.onThunder(Math.min(1, 900 / dist), Math.min(2.5, dist / 900))
   }
 
   _setupComposer () {

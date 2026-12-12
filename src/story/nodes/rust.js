@@ -46,7 +46,7 @@ export default {
       { text: t('Двубой с Железния Янек', 'Wrestle Iron Janek'), icon: 'sports_mma',
         battle: { enemy: 'janek', win: 'r1_trial_won', lose: 'r2_cage', winFx: { set: { won_janek: true } }, loseFx: { set: { lost_janek: true } } } },
       { text: t('Харпунът. Едно уцелване.', 'The harpoon. One hit.'), icon: 'my_location',
-        puzzle: { type: 'timing', label: t('Харпун по летящ мехур', 'Harpoon the flying bladder'), zone: 0.16, speed: 1.15, bonus: s => (has(s, 'mask') ? 0 : 0) + (s.dah >= 7 ? 0.04 : 0),
+        puzzle: { type: 'timing', label: t('Харпун по летящ мехур', 'Harpoon the flying bladder'), zone: 0.16, speed: 1.15, bonus: s => (s.dah >= 7 ? 0.04 : 0),
           pass: 'r1_trial_won', fail: 'r2_ride', failFx: { add: ['beacon'], set: { trial_meh: true } } } }
     ]
   },

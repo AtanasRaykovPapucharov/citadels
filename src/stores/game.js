@@ -153,6 +153,9 @@ export const useGameStore = defineStore('game', {
         const r = node.redirect.find(x => x.if(this))
         if (r) return this.enterNode(r.to, depth + 1)
       }
+      // загубена битка, която по сюжет не е смърт: оцеляваш на косъм
+      if (this.dah <= 0 && !node.ending && this._spare) { this.dah = 1 }
+      this._spare = false
       if (this.dah <= 0 && !node.ending && depth < 4) return this.enterNode('end_lost', depth + 1)
       if (node.ending) {
         this.ending = node.ending
@@ -205,7 +208,9 @@ export const useGameStore = defineStore('game', {
       // spec: { win|pass, lose|fail, flee, winFx|passFx, loseFx|failFx, fleeFx }
       if (result === 'win' || result === 'pass') return { to: spec.win || spec.pass, fx: spec.winFx || spec.passFx, result }
       if (result === 'flee') return { to: spec.flee, fx: spec.fleeFx, result }
-      return { to: spec.lose || spec.fail, fx: spec.loseFx || spec.failFx, result }
+      const to = spec.lose || spec.fail
+      // загуба в битка, която не води до смърт, не бива да убива
+      return { to, fx: spec.loseFx || spec.failFx, result, spare: result === 'lose' && to !== 'end_lost' }
     },
 
     commit (choice, outcome) {
@@ -222,8 +227,10 @@ export const useGameStore = defineStore('game', {
       if (outcome.result === 'win') this.battlesWon++
       if (choice) this.applyFx(choice.fx)
       this.applyFx(outcome.fx)
+      if (outcome.spare && this.dah <= 0) this.dah = 1
       let to = outcome.to
       if (to === '@after') to = this.after || 'end_lost'
+      if (outcome.spare && to !== 'end_lost') { this._spare = true; if (this.dah <= 0) this.dah = 1 }
       this.enterNode(this._maybeEvent(to))
     },
 

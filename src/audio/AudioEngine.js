@@ -374,6 +374,7 @@ AudioEngine.prototype.FX = {
     this._bell(NOTE(38), 0.3, 6, this.sfx, 1)
     this._tone(NOTE(26), 4, { vol: 0.15, a: 0.02, rev: 1 })
   },
+  thunder () { this.thunder(0.9, 0.35) },
   // ── битки и пъзели ──
   rune (opt) {
     const scale = [62, 64, 67, 69, 71] // пентатоника

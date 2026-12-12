@@ -21,15 +21,15 @@
       </div>
       <div class="lbl">{{ $t('settings.textSpeed') }}</div>
       <div class="seg">
-        <button v-for="(o, i) in speeds" :key="o" :class="{ on: s.textSpeed === o }" @click="s.textSpeed = o; save()">{{ tm('settings.speeds')[i] }}</button>
+        <button v-for="(o, i) in speeds" :key="o" :class="{ on: s.textSpeed === o }" @click="s.textSpeed = o; save()">{{ lab('settings.speeds', i) }}</button>
       </div>
       <div class="lbl">{{ $t('settings.textSize') }}</div>
       <div class="seg">
-        <button v-for="(o, i) in sizes" :key="o" :class="{ on: (s.textScale || 1) === o }" @click="s.textScale = o; save()">{{ tm('settings.sizes')[i] }}</button>
+        <button v-for="(o, i) in sizes" :key="o" :class="{ on: (s.textScale || 1) === o }" @click="s.textScale = o; save()">{{ lab('settings.sizes', i) }}</button>
       </div>
       <div class="lbl">{{ $t('settings.graphics') }}</div>
       <div class="seg">
-        <button v-for="(o, i) in qualities" :key="o" :class="{ on: s.quality === o }" @click="s.quality = o; save()">{{ tm('settings.qualities')[i] }}</button>
+        <button v-for="(o, i) in qualities" :key="o" :class="{ on: s.quality === o }" @click="s.quality = o; save()">{{ lab('settings.qualities', i) }}</button>
       </div>
       <div class="row-s">
         <q-icon name="motion_photos_off" /> <span>{{ $t('settings.motion') }}</span>
@@ -53,7 +53,8 @@ import { useMetaStore } from 'stores/meta'
 import { audio } from 'src/audio/AudioEngine'
 defineProps({ modelValue: Boolean, inGame: Boolean })
 defineEmits(['update:modelValue', 'exit'])
-const { tm } = useI18n()
+const { tm, rt } = useI18n()
+const lab = (key, i) => { const m = tm(key)[i]; return m ? rt(m) : '' }
 const meta = useMetaStore()
 const s = meta.settings
 const speeds = ['slow', 'normal', 'fast', 'instant']
