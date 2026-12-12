@@ -338,6 +338,37 @@ export const ARTS = {
     s += k.dome(140, 140, 50, 26) + k.tentacles(140, 140, 48, 8, 34)
     return s
   },
+  champion (k) {
+    let s = k.waves(196, 2, 10, 3) + k.path('M0,176 L400,176', 'l')
+    for (let x = 30; x < 400; x += 90) s += k.path(`M${x},220 L${x},176`, 'l thin')
+    // широка фигура с ръце, разперени за хватка
+    s += k.path('M160,176 L170,120 Q200,98 230,120 L240,176', 'l thick') + k.circle(200, 92, 15, 'l')
+    s += k.path('M172,124 Q140,118 120,140 L112,160 M228,124 Q260,118 280,140 L288,160', 'l thick')
+    s += k.path('M186,88 L214,88', 'l thin') + k.path('M150,100 l-10,-12 M250,100 l10,-12', 'g thin')
+    for (let i = 0; i < 10; i++) s += k.dot(k.rnd(20, 380), k.rnd(20, 80), k.rnd(0.6, 1.4), 'dot warm tw')
+    return s
+  },
+  fogeater (k) {
+    let s = ''
+    for (let i = 0; i < 9; i++) {
+      const r = 20 + i * 12
+      s += k.path(`M${200 - r},${120} A${r},${r * 0.7} 0 1 1 ${200 + r},${120 + k.rnd(-6, 6)}`, i < 3 ? 'g' : 'l thin', `opacity="${(1 - i * 0.08).toFixed(2)}"`)
+    }
+    s += k.circle(200, 120, 14, 'v pl')
+    for (let x = 0; x < 400; x += 60) s += k.path(`M${x},220 L${x + k.rnd(-10, 10)},180`, 'l thin')
+    s += k.path('M0,180 L400,180', 'l') + k.waves(196, 2, 9, 4)
+    return s
+  },
+  beast (k) {
+    let s = k.path('M80,200 C90,150 140,120 200,122 C260,124 300,150 318,200', 'l thick')
+    s += k.path('M110,200 L112,220 M150,206 L150,220 M260,206 L262,220 M296,200 L300,220', 'l')
+    s += k.path('M300,150 Q330,130 336,108 Q330,96 318,100', 'l') + k.dot(326, 108, 2.2, 'dot glow pl')
+    s += k.branch(330, 100, -1.9, 26, 4, 'g') + k.branch(320, 98, -1.3, 24, 4, 'g')
+    for (let i = 0; i < 14; i++) { const x = k.rnd(110, 300); s += k.path(`M${x},${k.rnd(128, 140)} q4,10 -2,20`, 'g thin') }
+    s += k.path('M0,206 C80,196 160,214 240,204 S360,198 400,204', 'l thin')
+    for (let i = 0; i < 5; i++) { const x = k.rnd(10, 390); s += k.path(`M${x},206 C${x - 6},150 ${x + 4},80 ${x - 2},20`, 'l thin', 'opacity=".5"') }
+    return s
+  },
   freewind (k) {
     let s = k.sun(200, 220, 40, 22)
     for (let i = 0; i < 9; i++) {

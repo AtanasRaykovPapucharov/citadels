@@ -1,18 +1,18 @@
 <template>
   <div class="page-wrap">
     <div class="top">
-      <button class="icon-btn" aria-label="Назад" @click="back"><q-icon name="arrow_back" /></button>
+      <button class="icon-btn" :aria-label="$t('battle.back')" @click="back"><q-icon name="arrow_back" /></button>
       <div>
-        <div class="kicker">Всичко, което си научила</div>
-        <h1 class="f-display">Кодекс <small>{{ meta.codex.length }} / {{ ids.length }}</small></h1>
+        <div class="kicker">{{ $t('codexPage.kicker') }}</div>
+        <h1 class="f-display">{{ $t('codexPage.title') }} <small>{{ meta.codex.length }} / {{ ids.length }}</small></h1>
       </div>
     </div>
     <div class="list nice-scroll">
       <div v-for="(id, i) in ids" :key="id" class="entry glass" :class="{ found: meta.codex.includes(id) }" :style="{ '--i': i }">
         <div class="ic"><q-icon :name="meta.codex.includes(id) ? CODEX[id].icon : 'lock'" size="24px" /></div>
         <div>
-          <h3 class="f-display">{{ meta.codex.includes(id) ? CODEX[id].title : '· · ·' }}</h3>
-          <p class="f-body">{{ meta.codex.includes(id) ? CODEX[id].text : 'Този запис ще се отвори, когато вятърът те отведе дотам.' }}</p>
+          <h3 class="f-display">{{ meta.codex.includes(id) ? L(CODEX[id].title) : '· · ·' }}</h3>
+          <p class="f-body">{{ meta.codex.includes(id) ? L(CODEX[id].text) : $t('codexPage.locked') }}</p>
         </div>
       </div>
     </div>
@@ -26,6 +26,8 @@ import { useMetaStore } from 'stores/meta'
 import { CODEX } from 'src/story/lore'
 import { setScene, setFrame } from 'src/composables/sky'
 import { audio } from 'src/audio/AudioEngine'
+import { useLoc } from 'src/composables/loc'
+const { L } = useLoc()
 const router = useRouter()
 const meta = useMetaStore()
 const ids = Object.keys(CODEX)

@@ -4,7 +4,7 @@ import { defineBoot } from '#q-app/wrappers'
 export default defineBoot(({ app }) => {
   const $q = app.config.globalProperties.$q
   $q.iconMapFn = (name) => {
-    if (!name || name.includes(' ') || /^(sym_|mdi-|fa|img:|svguse:|ion-|eva-|ti-|bi-|la)/.test(name)) return
+    if (!name || name.includes(' ') || /^(sym_|mdi-|img:|svguse:|ion-|eva-|ti-|bi-)/.test(name)) return
     return { cls: 'material-symbols-rounded', content: name }
   }
 })

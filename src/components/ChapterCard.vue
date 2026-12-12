@@ -3,7 +3,7 @@
     <div v-if="chapter" class="chapter" @click="$emit('done')">
       <div class="inner">
         <div class="line" />
-        <div class="num">{{ chapter.num }}</div>
+        <div class="num">{{ L(chapter.num) }}</div>
         <h1 class="ttl f-display">
           <template v-for="(w, wi) in words" :key="wi"><span class="word"><span v-for="(ch, ci) in w.chars" :key="ci" class="ch" :style="{ '--i': w.start + ci }">{{ ch }}</span></span>{{ ' ' }}</template>
         </h1>
@@ -15,12 +15,14 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useLoc } from 'src/composables/loc'
 const props = defineProps({ chapter: Object })
+const { L } = useLoc()
 defineEmits(['done'])
 const words = computed(() => {
   if (!props.chapter) return []
   let i = 0
-  return props.chapter.title.split(' ').map(w => { const o = { chars: [...w], start: i }; i += w.length + 1; return o })
+  return L(props.chapter.title).split(' ').map(w => { const o = { chars: [...w], start: i }; i += w.length + 1; return o })
 })
 </script>
 

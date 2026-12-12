@@ -8,7 +8,8 @@
   "scripts": {
     "dev": "quasar dev",
     "build": "quasar build",
-    "postinstall": "quasar prepare"
+    "postinstall": "quasar prepare",
+    "validate": "node scripts/validate-story.mjs"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5.3.1",
@@ -20,15 +21,16 @@
     "quasar": "^2.18.0",
     "three": "^0.180.0",
     "vue": "^3.5.0",
+    "vue-i18n": "^11.4.29",
     "vue-router": "^4.5.0"
   },
   "devDependencies": {
     "@quasar/app-vite": "^2.6.2",
-    "sass-embedded": "^1.80.0",
     "autoprefixer": "^10.4.20",
-    "postcss": "^8.4.49"
+    "postcss": "^8.4.49",
+    "sass-embedded": "^1.80.0"
   },
   "engines": {
-    "node": ">= 18"
+    "node": ">= 20"
   }
 }

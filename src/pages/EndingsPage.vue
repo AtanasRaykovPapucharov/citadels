@@ -1,20 +1,20 @@
 <template>
   <div class="page-wrap">
     <div class="top">
-      <button class="icon-btn" aria-label="Назад" @click="back"><q-icon name="arrow_back" /></button>
+      <button class="icon-btn" :aria-label="$t('battle.back')" @click="back"><q-icon name="arrow_back" /></button>
       <div>
-        <div class="kicker">Девет края на една история</div>
-        <h1 class="f-display">Финали <small>{{ meta.endingsFound }} / {{ meta.endingsTotal }}</small></h1>
+        <div class="kicker">{{ $t('endingsPage.kicker') }}</div>
+        <h1 class="f-display">{{ $t('endingsPage.title') }} <small>{{ meta.endingsFound }} / {{ meta.endingsTotal }}</small></h1>
       </div>
     </div>
     <div class="grid nice-scroll">
       <div v-for="(e, k, i) in ENDINGS" :key="k" class="card glass" :class="{ found: !!meta.endings[k] }" :style="{ '--ec': e.color, '--i': i }">
         <div class="emb"><q-icon :name="meta.endings[k] ? e.icon : 'question_mark'" size="30px" /></div>
-        <div class="tone">{{ e.tone }}</div>
-        <h3 class="f-display">{{ meta.endings[k] ? e.title : 'Неоткрит' }}</h3>
-        <p v-if="meta.endings[k]" class="epi f-display">„{{ e.epigraph }}“</p>
-        <p v-else class="epi muted f-body">Някъде във вятъра има път дотук.</p>
-        <div v-if="meta.endings[k]" class="cnt">достигнат {{ meta.endings[k].count }} {{ meta.endings[k].count === 1 ? 'път' : 'пъти' }}</div>
+        <div class="tone">{{ L(e.tone) }}</div>
+        <h3 class="f-display">{{ meta.endings[k] ? L(e.title) : $t('endingsPage.unknown') }}</h3>
+        <p v-if="meta.endings[k]" class="epi f-display">“{{ L(e.epigraph) }}”</p>
+        <p v-else class="epi muted f-body">{{ $t('endingsPage.hint') }}</p>
+        <div v-if="meta.endings[k]" class="cnt">{{ $t('endingsPage.reached', { n: meta.endings[k].count }, meta.endings[k].count) }}</div>
       </div>
     </div>
   </div>
@@ -27,6 +27,8 @@ import { useMetaStore } from 'stores/meta'
 import { ENDINGS } from 'src/story/lore'
 import { setScene, setFrame } from 'src/composables/sky'
 import { audio } from 'src/audio/AudioEngine'
+import { useLoc } from 'src/composables/loc'
+const { L } = useLoc()
 const router = useRouter()
 const meta = useMetaStore()
 onMounted(() => { setFrame(0, 0); setScene('garden_night') })

@@ -9,6 +9,7 @@ function load () {
 }
 
 const prefersReduced = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const navLang = typeof navigator !== 'undefined' && /^bg/i.test(navigator.language || '') ? 'bg' : 'en'
 const isMobile = typeof window !== 'undefined' && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)
 
 export const useMetaStore = defineStore('meta', {
@@ -25,6 +26,8 @@ export const useMetaStore = defineStore('meta', {
         quality: isMobile ? 'medium' : 'high',
         textSpeed: 'normal', // slow | normal | fast | instant
         reducedMotion: prefersReduced,
+        relaxed: false,
+        locale: navLang,
         ...(d.settings || {})
       }
     }
@@ -57,7 +60,7 @@ export const useMetaStore = defineStore('meta', {
       this.codex = []
       this.plays = 0
       this.persist()
-      try { localStorage.removeItem('citadels.save.v1') } catch (e) { /* */ }
+      try { localStorage.removeItem('citadels.save.v2') } catch (e) { /* */ }
     }
   }
 })

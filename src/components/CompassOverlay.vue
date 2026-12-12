@@ -21,7 +21,7 @@
       </div>
       <p class="txt f-body">{{ data.text }}</p>
       <p v-if="data.whisper" class="whisper f-display">{{ data.whisper }}</p>
-      <p class="cost">Компасът те свързва с мъглата · Сянка +1 · остават {{ left }}</p>
+      <p class="cost">{{ $t('compass.cost', { n: left }) }}</p>
     </div>
   </transition>
 </template>

@@ -17,7 +17,7 @@ const BASE = {
   cPos: [-220, 330, -720], cScale: 170, cGlow: 0.7, cDecay: 0.4, cTilt: 0, cVein: '#6fd6ff', cBase: '#bcd8f0',
   cOpacity: 1, cPulse: 1, cSpin: 0.02,
   // светове
-  towerOn: 1, railOn: 0, forestOn: 0, earthOn: 0, stationOn: 0,
+  towerOn: 1, railOn: 0, forestOn: 0, earthOn: 0, stationOn: 0, othersOn: 0,
   // пещера (вътрешността на звяра)
   caveOn: 0, caveC: [0, 380, -160], caveScale: [420, 260, 420], caveBase: '#1a0f24', caveVein: '#5fd4ff', caveGlow: 0.8,
   latticeOn: 0, stringsOn: 0, latticeColor: '#ffd98a',
@@ -199,6 +199,13 @@ export const SCENES = {
     pColor: '#fff4d0', pOpacity: 0.5, pVel: [0, 14, 0],
     camPos: [0, 160, 320], camTarget: [0, 560, -900], camDrift: 16, bloom: 1.2, exposure: 0.95
   }),
+  end_chorus: P({
+    skyTop: '#1c2a6a', skyHorizon: '#ffb4c8', skyBottom: '#c89ab0', sunDir: [0.2, 0.1, -1], sunColor: '#ffe0d0', sunSize: 1.6, haze: 0.00012,
+    fogColor: '#f0d8e4', fogDeep: '#7a5a80', fogVein: 0.9, veinColor: '#ffd1f0', cloudColor: '#ffd8e8', cloudOpacity: 0.55,
+    cPos: [0, 420, -500], cScale: 240, cGlow: 2.2, cDecay: 0, cVein: '#ffe0f4', cSpin: 0.04, towerOn: 0, othersOn: 1,
+    pColor: '#fff0f8', pOpacity: 0.55, pVel: [0, 16, 0],
+    camPos: [220, 220, 520], camTarget: [0, 520, -900], camOrbit: 0.025, camDrift: 0, bloom: 1.5, exposure: 1.0
+  }),
   end_root: P({
     skyTop: '#2a1e4a', skyHorizon: '#ff9a7a', skyBottom: '#5a4a6a', sunDir: [-0.7, 0.02, -1], sunColor: '#ff9060',
     fogVein: 1, veinColor: '#7dffb0', fogColor: '#f0e8f0', fogSpeed: 0.6,
@@ -238,6 +245,6 @@ export const SCENES = {
 }
 
 export const ENDING_SCENE = {
-  freewind: 'end_freewind', root: 'end_root', zenith: 'end_zenith', beneath: 'end_beneath',
+  chorus: 'end_chorus', freewind: 'end_freewind', root: 'end_root', zenith: 'end_zenith', beneath: 'end_beneath',
   matron: 'end_matron', fall: 'end_fall', silence: 'end_silence', mother: 'end_mother', lost: 'end_lost'
 }

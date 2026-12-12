@@ -4,35 +4,36 @@
       <div class="rays" />
       <div class="content">
         <div class="kicker">
-          <span v-if="isNew" class="new">Нов финал</span>
-          Финал {{ meta.endingsFound }} от {{ meta.endingsTotal }} открит
+          <span v-if="isNew" class="new">{{ $t('ending.new') }}</span>
+          {{ $t('ending.found', { a: meta.endingsFound, b: meta.endingsTotal }) }}
         </div>
         <div class="emblem"><q-icon :name="E.icon" size="46px" /></div>
         <h1 class="ttl f-display">
           <template v-for="(w, wi) in words" :key="wi"><span class="word"><span v-for="(ch, ci) in w.chars" :key="ci" class="ch" :style="{ '--i': w.start + ci }">{{ ch }}</span></span>{{ ' ' }}</template>
         </h1>
-        <div class="tone">{{ E.tone }}</div>
-        <p class="epi f-display">„{{ E.epigraph }}“</p>
+        <div class="tone">{{ L(E.tone) }}</div>
+        <p class="epi f-display">“{{ L(E.epigraph) }}”</p>
 
         <div class="stats">
-          <div><b>{{ game.history.length }}</b><span>избора</span></div>
-          <div><b>{{ game.rolls }}</b><span>хвърляния</span></div>
-          <div><b>{{ 3 - game.compassLeft }}</b><span>въпроса към компаса</span></div>
-          <div><b>{{ minutes }}</b><span>минути</span></div>
+          <div><b>{{ game.history.length }}</b><span>{{ $t('ending.choices') }}</span></div>
+          <div><b>{{ game.rolls }}</b><span>{{ $t('ending.rolls') }}</span></div>
+          <div><b>{{ game.battlesWon }}</b><span>{{ $t('ending.battles') }}</span></div>
+          <div><b>{{ questsDone }}/{{ game.questList.length }}</b><span>{{ $t('ending.quests') }}</span></div>
+          <div><b>{{ minutes }}</b><span>{{ $t('ending.minutes') }}</span></div>
         </div>
 
         <div class="all">
-          <div v-for="(e, k) in ENDINGS" :key="k" class="mini" :class="{ found: !!meta.endings[k], cur: k === id }" :style="{ '--mc': e.color }" :title="meta.endings[k] ? e.title : '???'">
+          <div v-for="(e, k) in ENDINGS" :key="k" class="mini" :class="{ found: !!meta.endings[k], cur: k === id }" :style="{ '--mc': e.color }" :title="meta.endings[k] ? L(e.title) : '???'">
             <q-icon :name="meta.endings[k] ? e.icon : 'question_mark'" size="16px" />
           </div>
         </div>
 
         <div class="btns">
-          <button class="btn-epic" @click="$emit('restart')">Нова история</button>
-          <button class="btn-epic ghost" @click="$emit('endings')">Всички финали</button>
-          <button class="btn-epic ghost" @click="$emit('home')">Към началото</button>
+          <button class="btn-epic" @click="$emit('restart')">{{ $t('ending.restart') }}</button>
+          <button class="btn-epic ghost" @click="$emit('endings')">{{ $t('ending.all') }}</button>
+          <button class="btn-epic ghost" @click="$emit('home')">{{ $t('ending.home') }}</button>
         </div>
-        <p class="tip">Всеки път е различен. Заровете, компасът и мъглата помнят малко — но не всичко.</p>
+        <p class="tip">{{ $t('ending.tip') }}</p>
       </div>
     </div>
   </transition>
@@ -43,14 +44,17 @@ import { computed } from 'vue'
 import { useGameStore } from 'stores/game'
 import { useMetaStore } from 'stores/meta'
 import { ENDINGS } from 'src/story/lore'
+import { useLoc } from 'src/composables/loc'
 const props = defineProps({ id: String, isNew: Boolean })
 defineEmits(['restart', 'endings', 'home'])
 const game = useGameStore()
 const meta = useMetaStore()
+const { L } = useLoc()
 const E = computed(() => ENDINGS[props.id] || ENDINGS.lost)
+const questsDone = computed(() => game.questList.filter(q => q.st === 'done').length)
 const words = computed(() => {
   let i = 0
-  return E.value.title.split(' ').map(w => { const o = { chars: [...w], start: i }; i += w.length + 1; return o })
+  return L(E.value.title).split(' ').map(w => { const o = { chars: [...w], start: i }; i += w.length + 1; return o })
 })
 const minutes = computed(() => Math.max(1, Math.round((Date.now() - game.startedAt) / 60000)))
 </script>

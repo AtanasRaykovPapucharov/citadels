@@ -1,15 +1,18 @@
 // ═══════════════════════════════════════════════════════════════════
-//  Игровата логика: възли, ефекти, проверки със зар, компас, запис.
+//  Игровата логика: възли, ефекти, проверки, битки, пъзели,
+//  задачи, ехота, случайни събития, компас, запис.
 // ═══════════════════════════════════════════════════════════════════
 import { defineStore, acceptHMRUpdate } from 'pinia'
-import { NODES, START, COMPASS_GENERIC, COMPASS_LIES } from 'src/story/story'
+import { NODES, START, COMPASS_GENERIC, COMPASS_LIES, EVENT_ZONES, sceneZone } from 'src/story/story'
+import { QUESTS } from 'src/story/lore'
+import { L } from 'src/story/t'
 import { useMetaStore } from './meta'
 
-const SAVE = 'citadels.save.v1'
+const SAVE = 'citadels.save.v2'
 const STAT_KEYS = ['dah', 'glas', 'syanka']
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+const EVENT_CHANCE = 0.24
 
-// детерминиран хеш за стабилни случайни варианти на текста
 function hash (str) {
   let h = 2166136261
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) }
@@ -23,16 +26,22 @@ function freshState () {
     glas: 3,
     syanka: 0,
     orin: 0,
+    echoes: 0,
     items: [],
     flags: {},
-    history: [], // { node, title, choice }
+    quests: {}, // id -> 'active' | 'done' | 'failed'
+    history: [],
     visits: {},
     compassLeft: 3,
     seed: Math.floor(Math.random() * 1e9),
     turn: 0,
     rolls: 0,
+    battlesWon: 0,
+    after: null, // къде продължава историята след събитие
+    seenEvents: [],
+    lastEventTurn: 0,
     startedAt: Date.now(),
-    events: [], // опашка за UI: { id, type, key, delta }
+    events: [],
     ending: null
   }
 }
@@ -44,37 +53,54 @@ export const useGameStore = defineStore('game', {
 
   getters: {
     node: (s) => NODES[s.nodeId],
-    hasSave: () => { try { return !!localStorage.getItem(SAVE) } catch (e) { return false } },
-    // абзаците, които се виждат при текущото състояние
+    locale: () => useMetaStore().settings.locale || 'bg',
     paragraphs (s) {
       const node = NODES[s.nodeId]
       if (!node) return []
+      const loc = this.locale
       const visit = s.visits[s.nodeId] || 1
       const out = []
       node.text.forEach((p, i) => {
-        if (typeof p === 'string') out.push(p)
-        else if (Array.isArray(p)) { if (p[0](s)) out.push(p[1]) } else if (p && p.oneOf) {
+        if (Array.isArray(p)) { if (p[0](s)) out.push(L(p[1], loc)) } else if (p && p.oneOf) {
           const r = hash(s.seed + ':' + s.nodeId + ':' + i + ':' + visit)
-          out.push(p.oneOf[Math.floor(r * p.oneOf.length)])
-        }
+          out.push(L(p.oneOf[Math.floor(r * p.oneOf.length)], loc))
+        } else out.push(L(p, loc))
       })
       return out
     },
-    // изборите с изчислено състояние (заключен/видим)
     choices (s) {
       const node = NODES[s.nodeId]
       if (!node || !node.choices) return []
+      const loc = this.locale
       return node.choices
         .map((c, i) => ({ ...c, index: i }))
         .filter(c => !c.if || c.if(s))
-        .map(c => ({ ...c, locked: c.req ? !c.req.test(s) : false }))
+        .map(c => ({
+          ...c,
+          label: L(c.text, loc),
+          hintL: c.hint ? L(c.hint, loc) : '',
+          reqL: c.req ? L(c.req.label, loc) : '',
+          locked: c.req ? !c.req.test(s) : false
+        }))
+    },
+    questList (s) {
+      return Object.entries(s.quests).map(([id, st]) => ({ id, st, q: QUESTS[id] })).filter(x => x.q)
     }
   },
 
   actions: {
     _event (type, key, delta) {
       this.events.push({ id: ++evId, type, key, delta })
-      if (this.events.length > 12) this.events.splice(0, this.events.length - 12)
+      if (this.events.length > 14) this.events.splice(0, this.events.length - 14)
+    },
+
+    setQuest (id, st) {
+      if (!QUESTS[id]) return
+      const cur = this.quests[id]
+      if (cur === st || cur === 'done' || cur === 'failed') return
+      if (st !== 'active' && !cur) { this.quests[id] = 'active' }
+      this.quests[id] = st
+      this._event('quest', id, st)
     },
 
     applyFx (fx) {
@@ -88,18 +114,17 @@ export const useGameStore = defineStore('game', {
         }
       }
       if (fx.orin) this.orin = clamp(this.orin + fx.orin, -5, 5)
-      if (fx.add) {
-        for (const it of fx.add) {
-          if (!this.items.includes(it)) { this.items.push(it); this._event('item', it, 1) }
-        }
-      }
-      if (fx.remove) {
-        for (const it of fx.remove) {
-          const i = this.items.indexOf(it)
-          if (i >= 0) { this.items.splice(i, 1); this._event('item', it, -1) }
-        }
-      }
+      if (fx.add) for (const it of fx.add) if (!this.items.includes(it)) { this.items.push(it); this._event('item', it, 1) }
+      if (fx.remove) for (const it of fx.remove) { const i = this.items.indexOf(it); if (i >= 0) { this.items.splice(i, 1); this._event('item', it, -1) } }
       if (fx.set) Object.assign(this.flags, fx.set)
+      if (fx.echo) {
+        this.echoes += fx.echo
+        this._event('echo', 'echo', this.echoes)
+        this.setQuest('q_echoes', 'active')
+        if (this.echoes >= 3) this.setQuest('q_echoes', 'done')
+      }
+      if (fx.compass) this.compassLeft = clamp(this.compassLeft + fx.compass, 0, 5)
+      if (fx.quest) for (const [q, st] of Object.entries(fx.quest)) this.setQuest(q, st)
       if (fx.codex) {
         const meta = useMetaStore()
         for (const c of fx.codex) if (meta.unlockCodex(c)) this._event('codex', c, 1)
@@ -115,22 +140,24 @@ export const useGameStore = defineStore('game', {
     },
 
     enterNode (id, depth = 0) {
+      if (id === '@after') id = this.after || 'end_lost'
       let node = NODES[id]
       if (!node) { console.warn('Липсващ възел', id); id = 'end_lost'; node = NODES[id] }
+      if (!node.event) this.after = null
       this.nodeId = id
       this.visits[id] = (this.visits[id] || 0) + 1
       this.turn++
       this.applyFx(node.fx)
       if (node.redirectFx) node.redirectFx.forEach(r => { if (r.if(this)) this.applyFx(r.fx) })
-      // пренасочване (напр. Глас 0 → Мълчание)
       if (node.redirect && depth < 4) {
         const r = node.redirect.find(x => x.if(this))
         if (r) return this.enterNode(r.to, depth + 1)
       }
-      // смърт
       if (this.dah <= 0 && !node.ending && depth < 4) return this.enterNode('end_lost', depth + 1)
       if (node.ending) {
         this.ending = node.ending
+        // главната задача се решава на финала
+        this.setQuest('q_theo', this.flags.theo_free ? 'done' : 'failed')
         const meta = useMetaStore()
         const isNew = meta.unlockEnding(node.ending)
         this._event('ending', node.ending, isNew ? 1 : 0)
@@ -141,13 +168,12 @@ export const useGameStore = defineStore('game', {
       }
     },
 
-    rng () {
-      // Math.random стига — непредсказуемостта е част от замисъла
-      return Math.random()
-    },
+    rng () { return Math.random() },
 
-    // Изчислява изхода от избор (без да го прилага) — UI може да покаже зара преди това
+    // Изчислява изхода (без да го прилага)
     resolve (choice) {
+      if (choice.battle) return { battle: choice.battle }
+      if (choice.puzzle) return { puzzle: choice.puzzle }
       if (choice.check) {
         const ck = choice.check
         const roll = 1 + Math.floor(this.rng() * 12)
@@ -174,37 +200,75 @@ export const useGameStore = defineStore('game', {
       return { to: choice.to }
     },
 
+    // Изход от битка / пъзел / таймер → нормален изход
+    outcomeFrom (spec, result) {
+      // spec: { win|pass, lose|fail, flee, winFx|passFx, loseFx|failFx, fleeFx }
+      if (result === 'win' || result === 'pass') return { to: spec.win || spec.pass, fx: spec.winFx || spec.passFx, result }
+      if (result === 'flee') return { to: spec.flee, fx: spec.fleeFx, result }
+      return { to: spec.lose || spec.fail, fx: spec.loseFx || spec.failFx, result }
+    },
+
     commit (choice, outcome) {
       const node = NODES[this.nodeId]
-      this.history.push({ node: this.nodeId, title: node.title, choice: choice.text, check: outcome.check ? { success: outcome.check.success, roll: outcome.check.roll, total: outcome.check.total, dc: outcome.check.dc } : null })
+      const loc = this.locale
+      this.history.push({
+        node: this.nodeId,
+        title: L(node.title, loc),
+        choice: choice ? L(choice.text, loc) : '⌛',
+        check: outcome.check ? { success: outcome.check.success, roll: outcome.check.roll, total: outcome.check.total, dc: outcome.check.dc } : null,
+        result: outcome.result || null
+      })
       if (outcome.check) this.rolls++
-      this.applyFx(choice.fx)
+      if (outcome.result === 'win') this.battlesWon++
+      if (choice) this.applyFx(choice.fx)
       this.applyFx(outcome.fx)
-      this.enterNode(outcome.to)
+      let to = outcome.to
+      if (to === '@after') to = this.after || 'end_lost'
+      this.enterNode(this._maybeEvent(to))
+    },
+
+    // Непредсказуемост: понякога пътят се прекъсва от събитие
+    _maybeEvent (to) {
+      const tgt = NODES[to]
+      const cur = NODES[this.nodeId]
+      if (!tgt || tgt.ending || tgt.chapter || tgt.noEvent || tgt.event || cur.event) return to
+      if (this.turn < 4 || this.turn - this.lastEventTurn < 4) return to
+      const zone = tgt.zone || sceneZone(tgt.scene)
+      const pool = (EVENT_ZONES[zone] || []).filter(e => !this.seenEvents.includes(e) && (!NODES[e].eventIf || NODES[e].eventIf(this)))
+      if (!pool.length || this.rng() > EVENT_CHANCE) return to
+      const e = pool[Math.floor(this.rng() * pool.length)]
+      this.after = to
+      this.seenEvents.push(e)
+      this.lastEventTurn = this.turn
+      return e
     },
 
     useCompass () {
       if (this.compassLeft <= 0 || !this.items.includes('compass')) return null
+      const loc = this.locale
       this.compassLeft--
       this.applyFx({ syanka: 1 })
       const node = NODES[this.nodeId]
       let text
       let lie = false
       const r = this.rng()
-      if (node.compass && r > 0.18) text = node.compass
-      else if (r < 0.18) { text = COMPASS_LIES[Math.floor(this.rng() * COMPASS_LIES.length)]; lie = true } else text = COMPASS_GENERIC[Math.floor(this.rng() * COMPASS_GENERIC.length)]
+      if (node.compass && r > 0.18) text = L(node.compass, loc)
+      else if (r < 0.18) { text = L(COMPASS_LIES[Math.floor(this.rng() * COMPASS_LIES.length)], loc); lie = true } else text = L(COMPASS_GENERIC[Math.floor(this.rng() * COMPASS_GENERIC.length)], loc)
       let whisper = null
-      if (this.syanka >= 5) whisper = this.rng() < 0.5 ? '„Не се страхувай от бялото, Вела.“' : '„Аз съм тук. Винаги съм била тук.“'
+      if (this.syanka >= 5) {
+        const w = this.rng() < 0.5
+          ? { bg: '„Не се страхувай от бялото, Вела.“', en: '“Don’t be afraid of the white, Vela.”' }
+          : { bg: '„Аз съм тук. Винаги съм била тук.“', en: '“I’m here. I have always been here.”' }
+        whisper = L(w, loc)
+      }
       return { text, lie, whisper }
     },
 
     save () {
       try {
-        const data = {
-          nodeId: this.nodeId, dah: this.dah, glas: this.glas, syanka: this.syanka, orin: this.orin,
-          items: this.items, flags: this.flags, history: this.history, visits: this.visits,
-          compassLeft: this.compassLeft, seed: this.seed, turn: this.turn, rolls: this.rolls, startedAt: this.startedAt
-        }
+        const keys = ['nodeId', 'dah', 'glas', 'syanka', 'orin', 'echoes', 'items', 'flags', 'quests', 'history', 'visits', 'compassLeft', 'seed', 'turn', 'rolls', 'battlesWon', 'after', 'seenEvents', 'lastEventTurn', 'startedAt']
+        const data = {}
+        keys.forEach(k => { data[k] = this[k] })
         localStorage.setItem(SAVE, JSON.stringify(data))
       } catch (e) { /* */ }
     },
@@ -218,10 +282,10 @@ export const useGameStore = defineStore('game', {
       } catch (e) { return false }
     },
 
-    clearSave () {
-      try { localStorage.removeItem(SAVE) } catch (e) { /* */ }
-    }
+    clearSave () { try { localStorage.removeItem(SAVE) } catch (e) { /* */ } }
   }
 })
+
+export const SAVE_KEY = SAVE
 
 if (import.meta.hot) import.meta.hot.accept(acceptHMRUpdate(useGameStore, import.meta.hot))

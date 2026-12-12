@@ -4,32 +4,37 @@
     <transition name="gate">
       <div v-if="!awake" class="gate" @click="wake">
         <div class="gate-ring"><span /></div>
-        <div class="gate-txt f-display">Докосни, за да събудиш вятъра</div>
-        <div class="gate-sub">най-добре със слушалки</div>
+        <div class="gate-txt f-display">{{ $t('gate.wake') }}</div>
+        <div class="gate-sub">{{ $t('gate.sub') }}</div>
       </div>
     </transition>
 
-    <div v-if="awake" class="hero">
-      <div class="kicker">Интерактивна книга-игра</div>
-      <h1 class="logo f-display" aria-label="Цитадели на вятъра">
-        <span class="l1"><span v-for="(c, i) in [...'Цитадели']" :key="i" class="ch" :style="{ '--i': i }">{{ c }}</span></span>
-        <span class="l2"><span v-for="(c, i) in [...'на вятъра']" :key="i" class="ch" :style="{ '--i': i + 8 }">{{ c === ' ' ? ' ' : c }}</span></span>
+    <div v-if="awake" class="lang">
+      <button :class="{ on: meta.settings.locale === 'bg' }" @click="setLang('bg')">BG</button>
+      <button :class="{ on: meta.settings.locale === 'en' }" @click="setLang('en')">EN</button>
+    </div>
+
+    <div v-if="awake" :key="meta.settings.locale" class="hero">
+      <div class="kicker">{{ $t('app.kicker') }}</div>
+      <h1 class="logo f-display" :aria-label="$t('app.title1') + ' ' + $t('app.title2')">
+        <span class="l1"><span v-for="(c, i) in [...$t('app.title1')]" :key="i" class="ch" :style="{ '--i': i }">{{ c }}</span></span>
+        <span class="l2"><span v-for="(c, i) in [...$t('app.title2')]" :key="i" class="ch" :style="{ '--i': i + 8 }">{{ c === ' ' ? nbsp : c }}</span></span>
       </h1>
-      <p class="tag f-body">Небето се храни с песни. Земята е бяло море.<br>А ти носиш компас, който сочи онова, което ще изгубиш.</p>
+      <p class="tag f-body" v-html="$t('app.tagline')" />
 
       <div class="menu">
-        <button class="btn-epic" @click="start(false)">{{ hasSave ? 'Нова история' : 'Започни историята' }}</button>
-        <button v-if="hasSave" class="btn-epic ghost" @click="start(true)">Продължи</button>
+        <button class="btn-epic" @click="start(false)">{{ hasSave ? $t('menu.newStory') : $t('menu.start') }}</button>
+        <button v-if="hasSave" class="btn-epic ghost" @click="start(true)">{{ $t('menu.cont') }}</button>
         <div class="sub">
-          <button class="link" @click="go('endings')"><q-icon name="auto_awesome" /> Финали · {{ meta.endingsFound }}/{{ meta.endingsTotal }}</button>
-          <button class="link" @click="go('codex')"><q-icon name="menu_book" /> Кодекс</button>
-          <button class="link" @click="settings = true"><q-icon name="tune" /> Настройки</button>
+          <button class="link" @click="go('endings')"><q-icon name="auto_awesome" /> {{ $t('menu.endings') }} · {{ meta.endingsFound }}/{{ meta.endingsTotal }}</button>
+          <button class="link" @click="go('codex')"><q-icon name="menu_book" /> {{ $t('menu.codex') }}</button>
+          <button class="link" @click="settings = true"><q-icon name="tune" /> {{ $t('menu.settings') }}</button>
         </div>
       </div>
     </div>
 
     <footer v-if="awake" class="foot">
-      Оригинален сюжет, вдъхновен от трилогията „Небесните господари“ на Джон Броснан
+      {{ $t('app.footer') }}
     </footer>
 
     <SettingsDialog v-model="settings" />
@@ -40,6 +45,8 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
+import { useI18n } from 'vue-i18n'
+import { SAVE_KEY } from 'stores/game'
 import { useMetaStore } from 'stores/meta'
 import { useGameStore } from 'stores/game'
 import { setScene, skyPulse, setFrame } from 'src/composables/sky'
@@ -48,16 +55,18 @@ import SettingsDialog from 'components/SettingsDialog.vue'
 
 const router = useRouter()
 const $q = useQuasar()
+const { t } = useI18n()
 const meta = useMetaStore()
 const game = useGameStore()
 const settings = ref(false)
 const hasSave = ref(false)
+const nbsp = '\u00a0'
 const awake = ref(!!window.__citadelsAwake)
 
 onMounted(() => {
   setScene('title')
   setFrame(window.innerWidth >= 768 ? -0.16 : 0, window.innerWidth >= 768 ? 0 : 0.2)
-  try { hasSave.value = !!localStorage.getItem('citadels.save.v1') } catch (e) { hasSave.value = false }
+  try { hasSave.value = !!localStorage.getItem(SAVE_KEY) } catch (e) { hasSave.value = false }
 })
 
 function wake () {
@@ -67,16 +76,17 @@ function wake () {
   setTimeout(() => { audio.play('gong'); skyPulse(1.5) }, 120)
 }
 
+function setLang (l) { meta.settings.locale = l; audio.play('tap') }
 function go (name) { audio.play('page'); router.push({ name }) }
 
 function start (cont) {
   audio.play('choice')
   if (!cont && hasSave.value) {
     $q.dialog({
-      title: 'Нова история?',
-      message: 'Започнатата история ще бъде изгубена. Откритите финали и кодексът остават.',
-      cancel: { label: 'Не', flat: true, color: 'grey-5' },
-      ok: { label: 'Започни отначало', color: 'primary', flat: true },
+      title: t('confirmNew.title'),
+      message: t('confirmNew.msg'),
+      cancel: { label: t('confirmNew.no'), flat: true, color: 'grey-5' },
+      ok: { label: t('confirmNew.yes'), color: 'primary', flat: true },
       dark: true
     }).onOk(() => begin(false))
     return
@@ -105,6 +115,9 @@ function begin (cont) {
 .gate-leave-to { opacity: 0; filter: blur(14px); }
 
 .hero { max-width: 720px; }
+.lang { position: absolute; z-index: 10; top: calc(16px + var(--safe-top)); right: 18px; display: flex; gap: 2px; padding: 3px; border-radius: 20px; background: rgba(8, 10, 18, 0.55); border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(8px); opacity: 0; animation: up 1s 2.6s forwards; }
+.lang button { font: 700 12px var(--f-ui); letter-spacing: .1em; padding: 7px 12px; border-radius: 16px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+.lang button.on { background: var(--gold); color: #1a1208; }
 .kicker { font: 700 12px var(--f-ui); letter-spacing: .5em; text-transform: uppercase; color: var(--gold); opacity: 0; animation: up 1.2s .2s forwards; }
 .logo { margin: 10px 0 18px; font-weight: 600; line-height: .9; display: flex; flex-direction: column; }
 .l1 { font-size: clamp(64px, 11vw, 150px); letter-spacing: .02em; }

@@ -32,7 +32,7 @@ export const SCENE_MOOD = {
   fog_deep: 'fog', fog_mother: 'fog', fog_rise: 'storm', green_world: 'green', veins: 'cave', garden: 'garden',
   garden_night: 'night', archive: 'cave', heart: 'heart', heart_bright: 'bright', heart_red: 'dark', heart_green: 'green',
   climax: 'storm', ascent: 'cosmic', zenith: 'cosmic',
-  end_freewind: 'bright', end_root: 'green', end_zenith: 'cosmic', end_beneath: 'green', end_matron: 'dark',
+  end_chorus: 'bright', end_freewind: 'bright', end_root: 'green', end_zenith: 'cosmic', end_beneath: 'green', end_matron: 'dark',
   end_fall: 'dark', end_silence: 'sad', end_mother: 'fog', end_lost: 'sad'
 }
 
@@ -374,6 +374,34 @@ AudioEngine.prototype.FX = {
     this._bell(NOTE(38), 0.3, 6, this.sfx, 1)
     this._tone(NOTE(26), 4, { vol: 0.15, a: 0.02, rev: 1 })
   },
+  // ── битки и пъзели ──
+  rune (opt) {
+    const scale = [62, 64, 67, 69, 71] // пентатоника
+    const n = scale[(opt && opt.i) || 0]
+    this._bell(NOTE(n + 12), 0.11, 1.6, this.sfx, 0.7)
+    this._tone(NOTE(n), 0.8, { type: 'triangle', vol: 0.05, a: 0.02, rev: 0.6 })
+  },
+  tick () { this._noise(0.03, { type: 'bandpass', f0: 2600, q: 8, vol: 0.12, a: 0.002, rev: 0.05 }); this._tone(1320, 0.05, { vol: 0.04, rev: 0 }) },
+  battle_start () {
+    this._tone(NOTE(38), 1.2, { type: 'sawtooth', vol: 0.06, a: 0.05, rev: 0.6 })
+    this._noise(0.6, { type: 'lowpass', f0: 300, vol: 0.3, rev: 0.4 })
+    ;[50, 53, 57].forEach((n, i) => this._bell(NOTE(n), 0.06, 1.5, this.sfx, 0.6, i * 0.08))
+    this.vibrate(60)
+  },
+  hit () {
+    this._noise(0.18, { type: 'bandpass', f0: 1800, f1: 400, q: 1.5, vol: 0.28, a: 0.002, rev: 0.2 })
+    this._tone(160, 0.25, { type: 'triangle', vol: 0.2, glide: 60, rev: 0.2 })
+  },
+  song_hit () {
+    ;[74, 79, 86].forEach((n, i) => this._tone(NOTE(n), 0.5, { type: 'sine', vol: 0.07, a: 0.01, when: i * 0.04, rev: 0.9 }))
+    this._noise(0.4, { type: 'highpass', f0: 3000, vol: 0.06, rev: 0.6 })
+  },
+  miss () { this._noise(0.35, { type: 'bandpass', f0: 900, f1: 2400, q: 1, vol: 0.08, a: 0.02, rev: 0.2 }) },
+  hurt () { this._tone(110, 0.3, { type: 'triangle', vol: 0.28, glide: 55, rev: 0.2 }); this._noise(0.2, { type: 'lowpass', f0: 800, vol: 0.2, rev: 0.1 }); this.vibrate(70) },
+  whoosh_small () { this._noise(0.4, { type: 'bandpass', f0: 600, f1: 2000, q: 1, vol: 0.09, a: 0.05, rev: 0.2 }) },
+  bell_small () { this._bell(NOTE(76), 0.18, 2.5, this.sfx, 0.9); this._bell(NOTE(83), 0.08, 2, this.sfx, 0.9, 0.05) },
+  victory () { [62, 66, 69, 74].forEach((n, i) => this._bell(NOTE(n), 0.1, 2.5, this.sfx, 1, i * 0.1)); this._tone(NOTE(50), 1.5, { type: 'triangle', vol: 0.08, a: 0.05, rev: 0.8 }) },
+  defeat () { [57, 55, 52, 45].forEach((n, i) => this._tone(NOTE(n), 0.7, { type: 'triangle', vol: 0.08, a: 0.02, when: i * 0.22, rev: 0.8 })); this.vibrate([100, 80, 160]) },
   ending_bright () { [50, 57, 62, 66, 69, 74, 78, 81].forEach((n, i) => this._bell(NOTE(n), 0.07, 6, this.sfx, 1.2, i * 0.18)) },
   ending_warm () { [53, 60, 65, 69, 72, 77].forEach((n, i) => this._bell(NOTE(n), 0.07, 6, this.sfx, 1.2, i * 0.22)) },
   ending_cosmic () { [48, 55, 62, 64, 71, 76, 83, 88].forEach((n, i) => this._bell(NOTE(n), 0.06, 7, this.sfx, 1.3, i * 0.25)) },

@@ -70,6 +70,7 @@ export class SkyEngine {
     this._buildFog()
     this._buildClouds()
     this._buildCitadel()
+    this._buildOthers()
     this._buildTowers()
     this._buildRail()
     this._buildForest()
@@ -405,6 +406,23 @@ export class SkyEngine {
     g.add(this.tentLines)
 
     this.citadel = g
+    this.scene.add(g)
+  }
+
+  // Други Цитадели в далечината (за финала „Хорът на света“)
+  _buildOthers () {
+    const g = new THREE.Group()
+    const spots = [[-1500, 560, -2300, 0.62], [1700, 720, -2700, 0.72], [-2700, 420, -1000, 0.5], [2500, 480, -1100, 0.56], [300, 980, -3800, 0.85], [-600, 1300, -3000, 0.45]]
+    spots.forEach(([x, y, z, sc], i) => {
+      const c = this.citadel.clone()
+      c.position.set(x, y, z)
+      c.scale.setScalar(sc * 180)
+      c.rotation.y = i * 1.3
+      c.userData.base = new THREE.Vector3(x, y, z)
+      c.userData.ph = i * 1.7
+      g.add(c)
+    })
+    this.others = g
     this.scene.add(g)
   }
 
@@ -1057,6 +1075,16 @@ export class SkyEngine {
       this.tentMat.color.copy(c.cVein).multiplyScalar(0.55 * glow); this.tentMat.opacity = cv
       this.winMat.opacity = cv
       this._updateTentacles(t * motion + 0.0001)
+    }
+
+    // други цитадели
+    this.others.visible = c.othersOn > 0.01 && this.citadel.visible
+    if (this.others.visible) {
+      for (const o of this.others.children) {
+        o.position.copy(o.userData.base)
+        o.position.y += Math.sin(t * 0.2 + o.userData.ph) * 30 - (1 - c.othersOn) * 1500
+        o.rotation.y += dt * 0.02
+      }
     }
 
     // кули / релси / гора / космос

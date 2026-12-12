@@ -2,26 +2,26 @@
   <transition name="dice">
     <div v-if="data" class="dice-overlay" @click="close">
       <div class="box">
-        <div class="label">{{ data.check.label }}</div>
+        <div class="label">{{ L(data.check.label) }}</div>
         <div class="stage"><canvas ref="cv" class="cv" /></div>
         <div class="math" :class="{ show: landed }">
           <span class="part roll">{{ data.check.roll }}</span>
           <span class="op">+</span>
-          <span class="part" :style="{ color: stat.color }">{{ data.check.statVal }} <small>{{ stat.name }}</small></span>
+          <span class="part" :style="{ color: stat.color }">{{ data.check.statVal }} <small>{{ L(stat.name) }}</small></span>
           <template v-if="data.check.bonus">
             <span class="op">+</span>
-            <span class="part bonus">{{ data.check.bonus }} <small>{{ data.check.bonusLabel || 'бонус' }}</small></span>
+            <span class="part bonus">{{ data.check.bonus }} <small>{{ L(data.check.bonusLabel) || $t('dice.bonus') }}</small></span>
           </template>
           <span class="op">=</span>
           <span class="part total">{{ data.check.total }}</span>
-          <span class="vs">срещу {{ data.check.dc }}</span>
+          <span class="vs">{{ $t('dice.vs', { n: data.check.dc }) }}</span>
         </div>
         <div class="verdict f-display" :class="[{ show: landed }, data.check.success ? 'ok' : 'bad']">
-          <template v-if="data.check.crit === 'max'">Съдбата се усмихва</template>
-          <template v-else-if="data.check.crit === 'min'">Съдбата се извръща</template>
-          <template v-else>{{ data.check.success ? 'Успех' : 'Провал' }}</template>
+          <template v-if="data.check.crit === 'max'">{{ $t('dice.critMax') }}</template>
+          <template v-else-if="data.check.crit === 'min'">{{ $t('dice.critMin') }}</template>
+          <template v-else>{{ data.check.success ? $t('dice.success') : $t('dice.fail') }}</template>
         </div>
-        <div class="hint" :class="{ show: landed }">докосни, за да продължиш</div>
+        <div class="hint" :class="{ show: landed }">{{ $t('dice.tap') }}</div>
       </div>
     </div>
   </transition>
@@ -32,6 +32,8 @@ import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { STATS } from 'src/story/lore'
 import { audio } from 'src/audio/AudioEngine'
 import { skyPulse } from 'src/composables/sky'
+import { useLoc } from 'src/composables/loc'
+const { L } = useLoc()
 
 const props = defineProps({ data: Object })
 const emit = defineEmits(['done'])
