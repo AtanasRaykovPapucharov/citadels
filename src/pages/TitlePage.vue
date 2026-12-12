@@ -115,7 +115,7 @@ function begin (cont) {
 .gate-leave-to { opacity: 0; filter: blur(14px); }
 
 .hero { max-width: 720px; }
-.lang { position: absolute; z-index: 10; top: calc(16px + var(--safe-top)); right: 18px; display: flex; gap: 2px; padding: 3px; border-radius: 20px; background: rgba(8, 10, 18, 0.55); border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(8px); opacity: 0; animation: up 1s 2.6s forwards; }
+.lang { position: absolute; z-index: 10; top: calc(16px + var(--safe-top)); right: 18px; display: flex; gap: 2px; padding: 3px; border-radius: 20px; background: rgba(8, 10, 18, 0.72); border: 1px solid rgba(255, 255, 255, 0.1); opacity: 0; animation: up 1s 2.6s forwards; }
 .lang button { font: 700 12px var(--f-ui); letter-spacing: .1em; padding: 7px 12px; border-radius: 16px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
 .lang button.on { background: var(--gold); color: #1a1208; }
 .kicker { font: 700 12px var(--f-ui); letter-spacing: .5em; text-transform: uppercase; color: var(--gold); opacity: 0; animation: up 1.2s .2s forwards; }

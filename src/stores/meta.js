@@ -5,11 +5,15 @@ import { ENDINGS } from 'src/story/lore'
 const KEY = 'citadels.meta.v1'
 
 function load () {
-  try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch (e) { return {} }
+  let d = {}
+  try { d = JSON.parse(localStorage.getItem(KEY)) || {} } catch (e) { d = {} }
+  // По подразбиране — български. Пазим езика само ако играчът сам го е избрал
+  // (по-старите версии го налучкваха от браузъра).
+  if (d.settings && !d.settings.localeChosen) delete d.settings.locale
+  return d
 }
 
 const prefersReduced = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-const navLang = typeof navigator !== 'undefined' && /^bg/i.test(navigator.language || '') ? 'bg' : 'en'
 const isMobile = typeof window !== 'undefined' && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)
 
 export const useMetaStore = defineStore('meta', {
@@ -27,7 +31,8 @@ export const useMetaStore = defineStore('meta', {
         textSpeed: 'normal', // slow | normal | fast | instant
         reducedMotion: prefersReduced,
         relaxed: false,
-        locale: navLang,
+        locale: 'bg',
+        localeChosen: false,
         ...(d.settings || {})
       }
     }

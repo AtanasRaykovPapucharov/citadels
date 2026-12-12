@@ -53,6 +53,14 @@ export class SkyEngine {
     this.nextStrike = 3
     this.running = false
     this.presetName = null
+    // временни обекти за кадъра (без боклук за GC → без микро-засичания)
+    this._tA = new THREE.Vector3(); this._tB = new THREE.Vector3(); this._tC = new THREE.Vector3()
+    this._tD = new THREE.Vector3(); this._tE = new THREE.Vector3()
+    this._up = new THREE.Vector3(0, 1, 0)
+    this._white = new THREE.Color('#ffffff')
+    // динамична резолюция: 1 = пълна; пада до 0.6 при бавни кадри, преди да сваляме качеството
+    this.dyn = 1
+    this._dynT = 0
 
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: this.quality !== 'low', powerPreference: 'high-performance', alpha: false })
     renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -87,6 +95,35 @@ export class SkyEngine {
     window.addEventListener('resize', this._resize)
     document.addEventListener('visibilitychange', this._vis)
     this._resize()
+    this._precompile()
+  }
+
+  // Компилираме шейдърите на всички светове предварително. Иначе първото влизане
+  // в пещерата/гората/космоса компилира в момента на прехода и картината засича.
+  _precompile () {
+    const hidden = []
+    this.scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true } })
+    try {
+      if (this.renderer.compileAsync) {
+        this.renderer.compileAsync(this.scene, this.camera).catch(() => {}).finally(() => this._warm())
+      } else { this.renderer.compile(this.scene, this.camera); setTimeout(() => this._warm(), 0) }
+    } catch (e) {}
+    for (const o of hidden) o.visible = false
+  }
+
+  // Един невидим за играча кадър с всички обекти — качва геометриите и текстурите в GPU.
+  _warm () {
+    if (this._warmed) return
+    this._warmed = true
+    const hidden = []
+    this.scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true } })
+    // рисуваме в малка скрита текстура, не на екрана
+    const rt = new THREE.WebGLRenderTarget(16, 16)
+    const prev = this.renderer.getRenderTarget()
+    try { this.renderer.setRenderTarget(rt); this.renderer.render(this.scene, this.camera) } catch (e) {}
+    this.renderer.setRenderTarget(prev)
+    rt.dispose()
+    for (const o of hidden) o.visible = false
   }
 
   // ───────────────────────────── публично API ─────────────────────────────
@@ -280,7 +317,7 @@ export class SkyEngine {
   _buildClouds () {
     this.cloudMat = new THREE.SpriteMaterial({ map: this._puffTexture(), transparent: true, depthWrite: false, fog: true, opacity: 0.8 })
     this.clouds = []
-    const n = this.quality === 'low' ? 50 : 90
+    const n = 90
     const group = new THREE.Group()
     for (let i = 0; i < n; i++) {
       const s = new THREE.Sprite(this.cloudMat)
@@ -965,7 +1002,8 @@ export class SkyEngine {
     const w = parent.clientWidth || window.innerWidth
     const h = parent.clientHeight || window.innerHeight
     const prMax = this.quality === 'low' ? 1 : (this.quality === 'medium' ? 1.25 : 1.75)
-    const pr = Math.min(window.devicePixelRatio || 1, prMax)
+    this.prBase = Math.min(window.devicePixelRatio || 1, prMax)
+    const pr = Math.max(0.5, this.prBase * (this.dyn || 1))
     this.pr = pr
     this.renderer.setPixelRatio(pr)
     this.renderer.setSize(w, h, false)
@@ -992,18 +1030,34 @@ export class SkyEngine {
     requestAnimationFrame(this._loop)
   }
 
-  // Ако кадрите са бавни няколко секунди подред — сваляме качеството
+  // Адаптивност. Първо плавно сваляме резолюцията (почти незабележимо), и едва ако
+  // и на минимум е бавно — качеството. Когато пак е бързо, резолюцията се връща.
   _adapt (raw) {
-    if (raw > 0.5) return // раздел във фонов режим
-    this.ema = this.ema === undefined ? raw : this.ema * 0.95 + raw * 0.05
-    this.slow = (this.slow || 0) + (this.ema > 0.042 ? raw : -raw * 0.5)
+    if (raw > 0.5) return // раздел във фонов режим / пауза
+    this.ema = this.ema === undefined ? raw : this.ema * 0.9 + raw * 0.1
+    this._dynT += raw
+    if (this._dynT > 1.2) {
+      this._dynT = 0
+      if (this.ema > 0.026 && this.dyn > 0.6) { this._setDyn(this.dyn - 0.1); return }
+      if (this.ema < 0.0185 && this.dyn < 1) { this._setDyn(this.dyn + 0.05); return }
+    }
+    this.slow = (this.slow || 0) + (this.ema > 0.04 && this.dyn <= 0.6 ? raw : -raw * 0.5)
     if (this.slow < 0) this.slow = 0
-    if (this.slow > 4 && this.quality !== 'low') {
+    if (this.slow > 3 && this.quality !== 'low') {
       const next = this.quality === 'high' ? 'medium' : 'low'
       this.slow = 0; this.ema = undefined
+      this.dyn = 0.85
       this.setQuality(next)
       if (this.onQualityDrop) this.onQualityDrop(next)
     }
+  }
+
+  _setDyn (v) {
+    const d = Math.max(0.6, Math.min(1, Math.round(v * 100) / 100))
+    if (d === this.dyn) return
+    this.dyn = d
+    this.ema = undefined
+    this._resize()
   }
 
   _render () {
@@ -1042,13 +1096,13 @@ export class SkyEngine {
     const fl = this.flash * this.flash
 
     // камера
-    const target = c.camTarget.clone()
-    const base = c.camPos.clone()
+    const target = this._tA.copy(c.camTarget)
+    const base = this._tB.copy(c.camPos)
     if (this.tgt.camOrbit > 0.0001) this.orbitAngle += dt * c.camOrbit * motion
     else this.orbitAngle *= 1 - Math.min(1, dt * 0.8)
     if (Math.abs(this.orbitAngle) > 1e-5) {
-      const off = base.clone().sub(target)
-      off.applyAxisAngle(new THREE.Vector3(0, 1, 0), this.orbitAngle)
+      const off = this._tC.copy(base).sub(target)
+      off.applyAxisAngle(this._up, this.orbitAngle)
       base.copy(target).add(off)
     }
     if (this.dolly > 0.001) {
@@ -1060,9 +1114,9 @@ export class SkyEngine {
     }
     const d = c.camDrift * motion
     base.x += Math.sin(t * 0.07) * d; base.y += Math.sin(t * 0.093) * d * 0.4; base.z += Math.cos(t * 0.061) * d
-    const fwd = target.clone().sub(base).normalize()
-    const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize()
-    const up = new THREE.Vector3().crossVectors(right, fwd)
+    const fwd = this._tC.copy(target).sub(base).normalize()
+    const right = this._tD.crossVectors(fwd, this._up).normalize()
+    const up = this._tE.crossVectors(right, fwd)
     const dist = target.distanceTo(base)
     base.addScaledVector(right, this.pointerS.x * dist * 0.035 * motion)
     base.addScaledVector(up, this.pointerS.y * dist * 0.02 * motion)
@@ -1114,7 +1168,11 @@ export class SkyEngine {
     this.cloudGroup.visible = this.cloudMat.opacity > 0.01
     if (this.cloudGroup.visible) {
       const cp = this.camera.position
-      for (const s of this.clouds) {
+      // по-малко прозрачни слоеве едно върху друго при по-ниско качество (облаците са най-скъпото запълване)
+      const lim = this.quality === 'low' ? 40 : this.quality === 'medium' ? 60 : 90
+      for (let i = 0; i < this.clouds.length; i++) {
+        const s = this.clouds[i]
+        if (i >= lim) { s.visible = false; continue }
         const u = s.userData
         u.oz += c.cloudSpeed * dt * u.sp
         u.ox += dt * 4 * u.sp
@@ -1145,7 +1203,7 @@ export class SkyEngine {
       this.ringMat.color.copy(c.cVein); this.ringMat.opacity = 0.45 * cv * glow
       this.tentMat.color.copy(c.cVein).multiplyScalar(0.55 * glow); this.tentMat.opacity = cv
       const pu = this.pulseMat.uniforms
-      pu.time.value = t * motion; pu.col.value.copy(c.cVein).lerp(new THREE.Color('#ffffff'), 0.35); pu.glow.value = glow; pu.opacity.value = cv; pu.pr.value = this.pr
+      pu.time.value = t * motion; pu.col.value.copy(c.cVein).lerp(this._white, 0.35); pu.glow.value = glow; pu.opacity.value = cv; pu.pr.value = this.pr
       this.winMat.opacity = cv
       this._updateTentacles(t * motion + 0.0001)
     }

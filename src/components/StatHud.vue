@@ -100,7 +100,7 @@ for (const k of Object.keys(STATS)) {
 .orb {
   position: relative; width: 50px; height: 50px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
   background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.08), rgba(5, 7, 14, 0.7));
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  background-color: rgba(8, 10, 18, 0.62);
   color: var(--c); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 24px -10px var(--c); transition: transform .3s ease;
   &:hover { transform: translateY(-2px); }
   .ring { position: absolute; inset: 0; transform: rotate(-90deg); }
@@ -126,7 +126,7 @@ for (const k of Object.keys(STATS)) {
 .obj {
   display: inline-flex; align-items: center; gap: 7px; max-width: min(340px, 56vw); padding: 6px 12px; border-radius: 14px; cursor: pointer;
   background: rgba(8, 10, 18, 0.6); border: 1px solid rgba(227, 181, 90, 0.25); color: var(--gold-hi);
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font: 600 12px var(--f-ui); transition: all .3s;
+  background-color: rgba(8, 10, 18, 0.62); font: 600 12px var(--f-ui); transition: all .3s;
   .ot { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .echo { display: inline-flex; align-items: center; gap: 2px; padding-left: 7px; margin-left: 2px; border-left: 1px solid rgba(255, 255, 255, 0.15); color: #ffd1f0; }
   &:hover { border-color: var(--gold); }

@@ -194,7 +194,7 @@ defineExpose({ skip, showChoices, pick: onPick })
   .w { opacity: 0; animation: word-in .7s ease forwards; animation-delay: var(--wd); }
 }
 .done .prose .w { animation: none; opacity: 1; }
-@keyframes word-in { from { opacity: 0; filter: blur(5px); } to { opacity: 1; filter: blur(0); } }
+@keyframes word-in { from { opacity: 0; } to { opacity: 1; } }
 .choices { margin-top: 12px; }
 .timer { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 14px; font: 700 13px var(--f-ui); letter-spacing: .12em; text-transform: uppercase; color: #ffb4a6;
   svg { width: 30px; height: 30px; transform: rotate(-90deg); }
@@ -209,20 +209,15 @@ defineExpose({ skip, showChoices, pick: onPick })
 .tap-hint { text-align: center; font: 600 11px var(--f-ui); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); opacity: .6; margin: 14px 0; animation: hint 2s ease-in-out infinite; }
 @keyframes hint { 50% { opacity: .25; } }
 /* обръщане на страницата: новата се „проявява“ отгоре надолу като мастило */
-.page-enter-active {
-  animation: page-in 1.05s cubic-bezier(.2, .8, .2, 1) both;
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 42%, transparent 58%); mask-image: linear-gradient(180deg, #000 0%, #000 42%, transparent 58%);
-  -webkit-mask-size: 100% 260%; mask-size: 100% 260%;
-}
+.page-enter-active { animation: page-in .9s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes page-in {
-  from { opacity: 0; transform: translateY(22px); -webkit-mask-position: 0 100%; mask-position: 0 100%; }
-  35% { opacity: 1; }
-  to { opacity: 1; transform: none; -webkit-mask-position: 0 0; mask-position: 0 0; }
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: none; }
 }
-.page-leave-active { transition: opacity .38s ease, transform .38s ease, filter .38s ease; }
-.page-leave-to { opacity: 0; transform: translateY(-14px) scale(.985); filter: blur(6px); }
+.page-leave-active { transition: opacity .38s ease, transform .38s ease; }
+.page-leave-to { opacity: 0; transform: translateY(-14px) scale(.985); }
 /* гравюрата бавно приближава (Кен Бърнс) */
-.plate :deep(.art-svg) { animation: kenburns 9s cubic-bezier(.2, .6, .2, 1) both; transform-origin: 50% 60%; }
+.plate :deep(.art-svg) { animation: kenburns 9s cubic-bezier(.2, .6, .2, 1) both; transform-origin: 50% 60%; will-change: transform; }
 @keyframes kenburns { from { transform: scale(1.12) translateY(6px); } to { transform: scale(1) translateY(0); } }
 
 @media (max-width: 1023px) {

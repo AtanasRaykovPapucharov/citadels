@@ -2,7 +2,7 @@
   <div class="sky-wrap" :class="{ ready }">
     <canvas ref="canvas" class="sky-canvas" />
     <div class="sky-vignette" />
-    <div class="sky-grain" />
+    <div class="sky-grain" :style="grainStyle" />
     <div :key="veilKey" class="sky-veil" :class="{ on: veilKey > 0 }" :style="{ '--vc': veilColor, '--vd': veilMs + 'ms' }" />
     <div v-if="failed" class="sky-fallback" />
   </div>
@@ -23,6 +23,23 @@ const veilMs = ref(1300)
 const meta = useMetaStore()
 let engine = null
 
+// Зърното се рисува веднъж в малка текстура — без SVG филтър, без смесване и без анимация,
+// за да не се прекомпозира целият екран всеки кадър над WebGL.
+const grainStyle = ref({})
+function makeGrain () {
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 128
+    const g = c.getContext('2d'); const img = g.createImageData(128, 128)
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = Math.random() * 255
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255
+    }
+    g.putImageData(img, 0, 0)
+    grainStyle.value = { backgroundImage: `url(${c.toDataURL('image/png')})` }
+  } catch (e) {}
+}
+function applyFxClass (q) { document.documentElement.classList.toggle('fx-lite', q !== 'high') }
+
 function onPointer (e) {
   if (!engine) return
   const x = (e.clientX / window.innerWidth) * 2 - 1
@@ -35,6 +52,8 @@ function onTilt (e) {
 }
 
 onMounted(async () => {
+  makeGrain()
+  applyFxClass(meta.settings.quality)
   try {
     const { SkyEngine } = await import('src/engine/SkyEngine')
     engine = new SkyEngine(canvas.value, { quality: meta.settings.quality, reducedMotion: meta.settings.reducedMotion })
@@ -60,7 +79,7 @@ onMounted(async () => {
   }
 })
 
-watch(() => meta.settings.quality, q => engine && engine.setQuality(q))
+watch(() => meta.settings.quality, q => { applyFxClass(q); if (engine) engine.setQuality(q) })
 watch(() => meta.settings.reducedMotion, v => { if (engine) engine.reducedMotion = v })
 
 onBeforeUnmount(() => {
@@ -80,20 +99,15 @@ onBeforeUnmount(() => {
   background: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(2, 3, 8, 0.75) 100%);
 }
 .sky-grain {
-  position: absolute; inset: -50%; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  animation: grain 1.2s steps(6) infinite;
+  position: absolute; inset: 0; pointer-events: none; opacity: .035; background-size: 128px 128px;
 }
 /* кинематографичен воал при големи скокове между световете */
 .sky-veil { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(120% 100% at 50% 45%, var(--vc) 40%, color-mix(in srgb, var(--vc) 70%, #000) 100%); }
 .sky-veil.on { animation: veil var(--vd) cubic-bezier(.45, 0, .2, 1) forwards; }
-@keyframes veil { 0% { opacity: 0; filter: blur(30px); transform: scale(1.15); } 36% { opacity: 1; filter: blur(0); transform: scale(1); } 52% { opacity: 1; } 100% { opacity: 0; transform: scale(.98); } }
+@keyframes veil { 0% { opacity: 0; transform: scale(1.15); } 36% { opacity: 1; transform: scale(1); } 52% { opacity: 1; } 100% { opacity: 0; transform: scale(.98); } }
 .sky-fallback {
   position: absolute; inset: 0;
   background: radial-gradient(80% 60% at 50% 30%, #3a2c58 0%, #0b1230 55%, #05070c 100%);
 }
-@keyframes grain {
-  0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); } 40% { transform: translate(2%, -3%); }
-  60% { transform: translate(-2%, -1%); } 80% { transform: translate(3%, 3%); } 100% { transform: translate(0, 0); }
-}
+
 </style>

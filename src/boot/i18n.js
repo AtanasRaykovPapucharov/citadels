@@ -29,6 +29,7 @@ export default defineBoot(({ app }) => {
   watch(() => meta.settings.locale, (l) => {
     i18n.global.locale.value = l
     applyQuasarLang(l)
+    meta.settings.localeChosen = true
     meta.persist()
   })
 })

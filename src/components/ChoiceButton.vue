@@ -98,9 +98,9 @@ function hover () { if (!props.choice.locked && window.matchMedia('(hover: hover
   &.picked::after { transform: scaleX(1); }
   &.picked .ic { animation: pick-ic .5s cubic-bezier(.2, .8, .2, 1); color: var(--gold-hi); }
   &.picked .num { background: var(--gold); color: #1a1208; border-color: var(--gold); }
-  &.dim { opacity: .18 !important; transform: translateX(-6px) scale(.98); filter: blur(1px) saturate(.5); transition: all .4s ease; }
+  &.dim { opacity: .18 !important; transform: translateX(-6px) scale(.98); transition: opacity .4s ease, transform .4s ease; }
   &:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 }
 @keyframes pick-ic { 40% { transform: scale(1.5) rotate(-12deg); } }
-@keyframes choice-in { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes choice-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 </style>
