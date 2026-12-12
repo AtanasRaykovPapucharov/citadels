@@ -49,7 +49,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useGameStore } from 'stores/game'
 import { NODES } from 'src/story/story'
-import { setScene, skyPulse, skyRef, setFrame } from 'src/composables/sky'
+import { setScene, skyPulse, skyRef, setFrame, skyNudge } from 'src/composables/sky'
 import { useLoc } from 'src/composables/loc'
 import { audio } from 'src/audio/AudioEngine'
 import StatHud from 'components/StatHud.vue'
@@ -97,6 +97,7 @@ function onNode (first = false) {
   const node = NODES[game.nodeId]
   if (!node) return
   setScene(node.scene, first)
+  if (!first) skyNudge(0.9)
   const chKey = node.chapter ? L(node.chapter.num) : null
   if (node.chapter && !shownChapters.has(chKey) && game.visits[game.nodeId] === 1) {
     shownChapters.add(chKey)
@@ -125,7 +126,6 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms))
 async function choose (c) {
   if (busy.value || c.locked) return
   busy.value = true
-  audio.play('choice')
   if (c.sfx) audio.play(c.sfx)
   skyPulse(0.7)
   const outcome = game.resolve(c)
@@ -211,7 +211,7 @@ function onKey (e) {
   const n = parseInt(e.key, 10)
   if (n >= 1 && n <= 9 && panel.value && panel.value.showChoices) {
     const c = game.choices[n - 1]
-    if (c) choose(c)
+    if (c && !c.locked) panel.value.pick(c)
   }
 }
 

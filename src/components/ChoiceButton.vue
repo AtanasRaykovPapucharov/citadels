@@ -1,6 +1,6 @@
 <template>
   <button
-    class="choice" :class="{ locked: choice.locked, check: !!choice.check, fate: !!choice.random, battle: !!choice.battle, puzzle: !!choice.puzzle }"
+    class="choice" :class="[state, { locked: choice.locked, check: !!choice.check, fate: !!choice.random, battle: !!choice.battle, puzzle: !!choice.puzzle }]"
     :disabled="choice.locked || busy" :style="{ '--i': order }"
     @click="$emit('pick', choice)" @pointerenter="hover"
   >
@@ -36,7 +36,7 @@ import { ENEMIES } from 'src/story/enemies'
 import { audio } from 'src/audio/AudioEngine'
 import { useLoc } from 'src/composables/loc'
 
-const props = defineProps({ choice: Object, order: Number, busy: Boolean })
+const props = defineProps({ choice: Object, order: Number, busy: Boolean, state: { type: String, default: '' } })
 defineEmits(['pick'])
 const game = useGameStore()
 const { L } = useLoc()
@@ -61,7 +61,7 @@ function hover () { if (!props.choice.locked && window.matchMedia('(hover: hover
 
 <style lang="scss" scoped>
 .choice {
-  position: relative; width: 100%; text-align: left; cursor: pointer; overflow: hidden;
+  position: relative; isolation: isolate; width: 100%; text-align: left; cursor: pointer; overflow: hidden;
   display: flex; align-items: flex-start; gap: 12px;
   padding: 14px 16px 14px 14px; margin: 0 0 10px; border-radius: 14px;
   color: var(--ink); font: 500 calc(15.5px * var(--text-scale)) / 1.45 var(--f-body);
@@ -92,7 +92,15 @@ function hover () { if (!props.choice.locked && window.matchMedia('(hover: hover
   &.battle { border-left: 2px solid rgba(255, 120, 100, 0.55); .ic { color: #ff9a8a; } }
   &.puzzle { border-left: 2px solid rgba(95, 212, 208, 0.55); .ic { color: var(--teal); } }
   &.locked { opacity: .5; cursor: not-allowed; filter: saturate(.3); .ic { color: var(--muted); } }
+  /* потвърден избор: злато се налива отляво надясно */
+  &::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, rgba(227, 181, 90, 0.38), rgba(255, 227, 163, 0.16) 70%, rgba(227, 181, 90, 0.05)); transform: scaleX(0); transform-origin: left; transition: transform .45s cubic-bezier(.6, 0, .2, 1); }
+  &.picked { opacity: 1 !important; border-color: var(--gold-hi); transform: translateX(8px) scale(1.015); box-shadow: 0 0 0 1px rgba(255, 227, 163, 0.4), 0 14px 50px -14px rgba(227, 181, 90, 0.9); }
+  &.picked::after { transform: scaleX(1); }
+  &.picked .ic { animation: pick-ic .5s cubic-bezier(.2, .8, .2, 1); color: var(--gold-hi); }
+  &.picked .num { background: var(--gold); color: #1a1208; border-color: var(--gold); }
+  &.dim { opacity: .18 !important; transform: translateX(-6px) scale(.98); filter: blur(1px) saturate(.5); transition: all .4s ease; }
   &:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 }
+@keyframes pick-ic { 40% { transform: scale(1.5) rotate(-12deg); } }
 @keyframes choice-in { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 </style>

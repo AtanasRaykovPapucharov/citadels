@@ -3,6 +3,7 @@
     <canvas ref="canvas" class="sky-canvas" />
     <div class="sky-vignette" />
     <div class="sky-grain" />
+    <div :key="veilKey" class="sky-veil" :class="{ on: veilKey > 0 }" :style="{ '--vc': veilColor, '--vd': veilMs + 'ms' }" />
     <div v-if="failed" class="sky-fallback" />
   </div>
 </template>
@@ -16,6 +17,9 @@ import { audio } from 'src/audio/AudioEngine'
 const canvas = ref(null)
 const ready = ref(false)
 const failed = ref(false)
+const veilKey = ref(0)
+const veilColor = ref('#fff')
+const veilMs = ref(1300)
 const meta = useMetaStore()
 let engine = null
 
@@ -38,6 +42,10 @@ onMounted(async () => {
     engine.setPreset(p.name, true)
     const fr = takeFrame(); engine.setFrame(fr[0], fr[1], true)
     engine.onThunder = (i, d) => audio.thunder(i, d)
+    engine.onVeil = (color, ms) => {
+      veilColor.value = color; veilMs.value = ms; veilKey.value++
+      audio.play('whoosh')
+    }
     engine.onQualityDrop = (q) => { meta.settings.quality = q; meta.persist() }
     engine.start()
     skyRef.value = engine
@@ -76,6 +84,10 @@ onBeforeUnmount(() => {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   animation: grain 1.2s steps(6) infinite;
 }
+/* кинематографичен воал при големи скокове между световете */
+.sky-veil { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(120% 100% at 50% 45%, var(--vc) 40%, color-mix(in srgb, var(--vc) 70%, #000) 100%); }
+.sky-veil.on { animation: veil var(--vd) cubic-bezier(.45, 0, .2, 1) forwards; }
+@keyframes veil { 0% { opacity: 0; filter: blur(30px); transform: scale(1.15); } 36% { opacity: 1; filter: blur(0); transform: scale(1); } 52% { opacity: 1; } 100% { opacity: 0; transform: scale(.98); } }
 .sky-fallback {
   position: absolute; inset: 0;
   background: radial-gradient(80% 60% at 50% 30%, #3a2c58 0%, #0b1230 55%, #05070c 100%);

@@ -44,6 +44,7 @@ export class SkyEngine {
     this.time = 0
     this.flash = 0
     this.impulse = 0
+    this.dolly = 0
     this.pointer = new THREE.Vector2()
     this.pointerS = new THREE.Vector2()
     this.frame = new THREE.Vector2()
@@ -91,10 +92,37 @@ export class SkyEngine {
   // ───────────────────────────── публично API ─────────────────────────────
   setPreset (name, instant = false) {
     const p = SCENES[name] || SCENES.tower_dawn
+    const next = convert(p)
+    const token = (this._presetToken = (this._presetToken || 0) + 1)
     this.presetName = name
-    this.tgt = convert(p)
+    // Голям скок (навън ⇄ вътре в звяра, космос, далечна камера) — кинематографичен воал
+    if (!instant && this.onVeil && this._isBigJump(next)) {
+      const color = next.caveOn > 0.5 ? '#160509' : next.earthOn > 0.5 ? '#000000' : (next.fogY > 150 || next.forestOn > 0.5) ? '#d6eee4' : '#ece6ee'
+      this.onVeil(color, 1300)
+      setTimeout(() => {
+        if (token !== this._presetToken) return
+        this.tgt = next
+        this.cur = cloneParams(next)
+        this.orbitAngle = 0
+        this.nudge(1.4)
+      }, 470)
+      return
+    }
+    this.tgt = next
     if (instant) this.cur = cloneParams(this.tgt)
   }
+
+  _isBigJump (next) {
+    const c = this.tgt
+    if (!c || !c.camPos) return false
+    if ((c.caveOn > 0.5) !== (next.caveOn > 0.5)) return true
+    if ((c.earthOn > 0.5) !== (next.earthOn > 0.5)) return true
+    if ((c.forestOn > 0.5) !== (next.forestOn > 0.5)) return true
+    return c.camPos.distanceTo(next.camPos) > 1100
+  }
+
+  // Кинематографичен тласък: камерата се отдръпва и плавно се плъзга напред
+  nudge (amount = 1) { if (!this.reducedMotion) this.dolly = Math.min(1.6, (this.dolly || 0) + amount) }
 
   setPointer (x, y) { this.pointer.set(x, y) }
   // измества центъра на кадъра (части от ширината/височината), за да остави място за текста
@@ -404,6 +432,41 @@ export class SkyEngine {
     this.tentLines.frustumCulled = false
     this.tentNP = nP
     g.add(this.tentLines)
+
+    // светещи импулси, които текат надолу по пипалата (споделят позициите на линиите)
+    const segs = nTent * (nP - 1) * 2
+    const uArr = new Float32Array(segs); const phArr = new Float32Array(segs)
+    let ui = 0
+    for (let i = 0; i < nTent; i++) {
+      const ph = Math.random()
+      for (let j = 0; j < nP - 1; j++) { uArr[ui] = j / (nP - 1); phArr[ui++] = ph; uArr[ui] = (j + 1) / (nP - 1); phArr[ui++] = ph }
+    }
+    const pGeo = new THREE.BufferGeometry()
+    pGeo.setAttribute('position', tGeo.attributes.position)
+    pGeo.setAttribute('u', new THREE.BufferAttribute(uArr, 1))
+    pGeo.setAttribute('ph', new THREE.BufferAttribute(phArr, 1))
+    this.pulseMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+      uniforms: { time: { value: 0 }, col: { value: new THREE.Color() }, glow: { value: 1 }, opacity: { value: 1 }, pr: { value: 1 } },
+      vertexShader: /* glsl */`
+        attribute float u; attribute float ph; uniform float time, pr; varying float vB;
+        void main(){
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          float w = fract(u * 1.3 - time * 0.28 + ph);
+          vB = smoothstep(0.07, 0.0, abs(w - 0.5)) * (1.0 - u * 0.7);
+          gl_PointSize = (0.6 + 7.0 * vB) * pr * (520.0 / max(1.0, -mv.z));
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */`
+        uniform vec3 col; uniform float glow, opacity; varying float vB;
+        void main(){ if (vB < 0.02) discard; float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d);
+          gl_FragColor = vec4(col * a * a * vB * 1.8 * glow * opacity, 1.0); ${TAIL} }
+      `
+    })
+    this.pulses = new THREE.Points(pGeo, this.pulseMat)
+    this.pulses.frustumCulled = false
+    g.add(this.pulses)
 
     this.citadel = g
     this.scene.add(g)
@@ -988,6 +1051,13 @@ export class SkyEngine {
       off.applyAxisAngle(new THREE.Vector3(0, 1, 0), this.orbitAngle)
       base.copy(target).add(off)
     }
+    if (this.dolly > 0.001) {
+      // ease-out: отдръпване, което се стопява
+      const k = this.dolly * this.dolly
+      base.sub(target).multiplyScalar(1 + k * 0.09).add(target)
+      base.y += k * 6
+      this.dolly *= Math.exp(-dt * 1.1)
+    }
     const d = c.camDrift * motion
     base.x += Math.sin(t * 0.07) * d; base.y += Math.sin(t * 0.093) * d * 0.4; base.z += Math.cos(t * 0.061) * d
     const fwd = target.clone().sub(base).normalize()
@@ -1074,6 +1144,8 @@ export class SkyEngine {
       this.coreMat.uniforms.col.value.copy(c.cVein); this.coreMat.uniforms.glow.value = glow; this.coreMat.uniforms.opacity.value = cv
       this.ringMat.color.copy(c.cVein); this.ringMat.opacity = 0.45 * cv * glow
       this.tentMat.color.copy(c.cVein).multiplyScalar(0.55 * glow); this.tentMat.opacity = cv
+      const pu = this.pulseMat.uniforms
+      pu.time.value = t * motion; pu.col.value.copy(c.cVein).lerp(new THREE.Color('#ffffff'), 0.35); pu.glow.value = glow; pu.opacity.value = cv; pu.pr.value = this.pr
       this.winMat.opacity = cv
       this._updateTentacles(t * motion + 0.0001)
     }

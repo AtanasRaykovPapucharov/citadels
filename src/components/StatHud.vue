@@ -117,6 +117,9 @@ for (const k of Object.keys(STATS)) {
 .delta-enter-active { animation: delta-fly 1.6s ease forwards; }
 .delta-leave-active { display: none; }
 @keyframes delta-fly { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.6); } 20% { opacity: 1; transform: translate(-50%, -6px) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -34px) scale(1); } }
+.orb::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--c); opacity: 0; pointer-events: none; }
+.orb.pulse::after { animation: orb-ring .9s ease-out; }
+@keyframes orb-ring { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.9); } }
 @keyframes orb-pulse { 0% { transform: scale(1); } 30% { transform: scale(1.22); box-shadow: 0 0 40px 0 var(--c); } 100% { transform: scale(1); } }
 @keyframes orb-low { 50% { box-shadow: 0 0 30px 2px #ff4a4a; } }
 .info { position: absolute; top: 60px; left: 0; width: min(290px, 78vw); padding: 12px 14px; border-radius: 12px; font: 400 13px/1.45 var(--f-ui); color: var(--ink); cursor: pointer; z-index: 3; }

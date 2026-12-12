@@ -31,7 +31,10 @@
               <span>{{ $t('story.timeLeft', { n: Math.ceil(timeLeft) }) }}</span>
             </div>
             <div v-else class="ornament mb"><q-icon name="diamond" size="9px" /></div>
-            <ChoiceButton v-for="(c, i) in game.choices" :key="c.index" :choice="c" :order="i" :busy="busy" @pick="onPick" />
+            <ChoiceButton
+              v-for="(c, i) in game.choices" :key="c.index" :choice="c" :order="i" :busy="busy || picked !== null"
+              :state="picked === null ? '' : (picked === c.index ? 'picked' : 'dim')" @pick="onPick"
+            />
           </div>
           <div v-else class="tap-hint">{{ $t('story.tapHint') }}</div>
         </article>
@@ -114,6 +117,7 @@ function armTimer () {
 }
 
 function reveal () {
+  picked.value = null
   clearTimeout(timer)
   stopTimer()
   done.value = false
@@ -127,7 +131,15 @@ function skip () {
   done.value = true
   showChoices.value = true
 }
-function onPick (c) { stopTimer(); emit('choose', c) }
+// Изборът се „налива“ със злато, останалите избледняват — после страницата се обръща
+const picked = ref(null)
+function onPick (c) {
+  if (picked.value !== null || c.locked) return
+  stopTimer()
+  picked.value = c.index
+  audio.play('choice')
+  setTimeout(() => emit('choose', c), meta.settings.reducedMotion ? 0 : 430)
+}
 
 watch(() => game.nodeId + ':' + game.turn, async () => {
   reveal()
@@ -150,7 +162,7 @@ function onKey (e) {
 }
 onMounted(() => { reveal(); window.addEventListener('keydown', onKey) })
 onBeforeUnmount(() => { clearTimeout(timer); stopTimer(); window.removeEventListener('keydown', onKey) })
-defineExpose({ skip, showChoices })
+defineExpose({ skip, showChoices, pick: onPick })
 </script>
 
 <style lang="scss" scoped>
@@ -196,10 +208,22 @@ defineExpose({ skip, showChoices })
 @keyframes choice-pop { from { opacity: 0; transform: translateY(16px) scale(.96); filter: blur(6px); } }
 .tap-hint { text-align: center; font: 600 11px var(--f-ui); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); opacity: .6; margin: 14px 0; animation: hint 2s ease-in-out infinite; }
 @keyframes hint { 50% { opacity: .25; } }
-.page-enter-active { transition: all .8s cubic-bezier(.2, .8, .2, 1); }
-.page-leave-active { transition: all .35s ease; }
-.page-enter-from { opacity: 0; transform: translateY(18px); filter: blur(8px); }
-.page-leave-to { opacity: 0; transform: translateY(-8px) scale(.99); filter: blur(6px); }
+/* обръщане на страницата: новата се „проявява“ отгоре надолу като мастило */
+.page-enter-active {
+  animation: page-in 1.05s cubic-bezier(.2, .8, .2, 1) both;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 42%, transparent 58%); mask-image: linear-gradient(180deg, #000 0%, #000 42%, transparent 58%);
+  -webkit-mask-size: 100% 260%; mask-size: 100% 260%;
+}
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(22px); -webkit-mask-position: 0 100%; mask-position: 0 100%; }
+  35% { opacity: 1; }
+  to { opacity: 1; transform: none; -webkit-mask-position: 0 0; mask-position: 0 0; }
+}
+.page-leave-active { transition: opacity .38s ease, transform .38s ease, filter .38s ease; }
+.page-leave-to { opacity: 0; transform: translateY(-14px) scale(.985); filter: blur(6px); }
+/* гравюрата бавно приближава (Кен Бърнс) */
+.plate :deep(.art-svg) { animation: kenburns 9s cubic-bezier(.2, .6, .2, 1) both; transform-origin: 50% 60%; }
+@keyframes kenburns { from { transform: scale(1.12) translateY(6px); } to { transform: scale(1) translateY(0); } }
 
 @media (max-width: 1023px) {
   .panel { left: 0; right: 0; width: auto; top: auto; bottom: 0; height: 64dvh; border-radius: 24px 24px 0 0; border-bottom: 0; background: linear-gradient(180deg, rgba(14, 16, 28, 0.88), rgba(6, 8, 14, 0.96)); }

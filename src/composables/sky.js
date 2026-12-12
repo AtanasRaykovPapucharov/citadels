@@ -19,3 +19,4 @@ export function setFrame (x, y) {
   if (skyRef.value) skyRef.value.setFrame(x, y)
 }
 export function takeFrame () { return pendingFrame }
+export function skyNudge (a = 1) { if (skyRef.value) skyRef.value.nudge(a) }
