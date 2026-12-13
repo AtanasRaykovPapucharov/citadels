@@ -1,7 +1,7 @@
 {
   "name": "citadels-of-the-wind",
   "version": "1.0.0",
-  "description": "Цитадели на вятъра — интерактивна книга-игра (Quasar + Pinia + Three.js)",
+  "description": "Книга-игра с 3D зар, походови битки и песенни пъзели – три сюжетни линии и 10 финала, два от тях тайни.",
   "productName": "Цитадели на вятъра",
   "private": true,
   "type": "module",
