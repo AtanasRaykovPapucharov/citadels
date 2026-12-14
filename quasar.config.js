@@ -3,7 +3,7 @@ import { defineConfig } from "#q-app/wrappers";
 
 export default defineConfig((/* ctx */) => {
     return {
-        boot: ["fonts", "icons", "i18n", "audio"],
+        boot: ["gbh", "fonts", "icons", "i18n", "audio"],
         css: ["app.scss"],
         extras: ["material-symbols-rounded"],
 
