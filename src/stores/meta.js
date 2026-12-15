@@ -7,7 +7,7 @@ const KEY = 'citadels.meta.v1'
 function load () {
   let d = {}
   try { d = JSON.parse(localStorage.getItem(KEY)) || {} } catch (e) { d = {} }
-  // По подразбиране — български. Пазим езика само ако играчът сам го е избрал
+  // По подразбиране - български. Пазим езика само ако играчът сам го е избрал
   // (по-старите версии го налучкваха от браузъра).
   if (d.settings && !d.settings.localeChosen) delete d.settings.locale
   return d
@@ -45,7 +45,7 @@ export const useMetaStore = defineStore('meta', {
     persist () {
       try {
         localStorage.setItem(KEY, JSON.stringify({ endings: this.endings, codex: this.codex, plays: this.plays, settings: this.settings }))
-      } catch (e) { /* пълно хранилище — продължаваме */ }
+      } catch (e) { /* пълно хранилище - продължаваме */ }
     },
     unlockEnding (id) {
       const isNew = !this.endings[id]

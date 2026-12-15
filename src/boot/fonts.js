@@ -1,4 +1,4 @@
-// Шрифтове с кирилица — вградени в билда (работят офлайн)
+// Шрифтове с кирилица - вградени в билда (работят офлайн)
 import '@fontsource/cormorant-garamond/500.css'
 import '@fontsource/cormorant-garamond/600.css'
 import '@fontsource/cormorant-garamond/700.css'

@@ -18,7 +18,7 @@
         </button>
         <transition name="rise">
           <div v-if="info" class="info glass" @click="info = null">
-            <b :style="{ color: STATS[info].color }">{{ L(STATS[info].name) }}</b> — {{ L(STATS[info].desc) }}
+            <b :style="{ color: STATS[info].color }">{{ L(STATS[info].name) }}</b> - {{ L(STATS[info].desc) }}
           </div>
         </transition>
       </div>

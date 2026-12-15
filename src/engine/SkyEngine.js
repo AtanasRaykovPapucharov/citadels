@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════
-//  SkyEngine — живото небе зад книгата.
+//  SkyEngine - живото небе зад книгата.
 //  Един постоянен Three.js свят; сцените са набори параметри,
 //  към които всичко плавно прелива (цветове, камера, мъгла, цитадела…).
 // ═══════════════════════════════════════════════════════════════════
@@ -111,7 +111,7 @@ export class SkyEngine {
     for (const o of hidden) o.visible = false
   }
 
-  // Един невидим за играча кадър с всички обекти — качва геометриите и текстурите в GPU.
+  // Един невидим за играча кадър с всички обекти - качва геометриите и текстурите в GPU.
   _warm () {
     if (this._warmed) return
     this._warmed = true
@@ -132,7 +132,7 @@ export class SkyEngine {
     const next = convert(p)
     const token = (this._presetToken = (this._presetToken || 0) + 1)
     this.presetName = name
-    // Голям скок (навън ⇄ вътре в звяра, космос, далечна камера) — кинематографичен воал
+    // Голям скок (навън ⇄ вътре в звяра, космос, далечна камера) - кинематографичен воал
     if (!instant && this.onVeil && this._isBigJump(next)) {
       const color = next.caveOn > 0.5 ? '#160509' : next.earthOn > 0.5 ? '#000000' : (next.fogY > 150 || next.forestOn > 0.5) ? '#d6eee4' : '#ece6ee'
       this.onVeil(color, 1300)
@@ -767,7 +767,7 @@ export class SkyEngine {
     this.atmo.position.copy(this.earth.position)
     this.scene.add(this.atmo)
 
-    // Зенитът — станцията
+    // Зенитът - станцията
     const st = new THREE.Group()
     const hull = new THREE.MeshStandardMaterial({ color: '#c8ccd8', metalness: 0.8, roughness: 0.35, flatShading: true })
     st.add(new THREE.Mesh(new THREE.TorusGeometry(160, 9, 10, 96), hull))
@@ -836,7 +836,7 @@ export class SkyEngine {
     this.cave.renderOrder = 5
     this.scene.add(this.cave)
 
-    // Хоралът — светеща решетка с деца
+    // Хоралът - светеща решетка с деца
     const lat = new THREE.Group()
     const cols = 19; const rows = 12; const R = 300; const span = 1.7; const H = 300
     const node = (i, j) => {
@@ -883,7 +883,7 @@ export class SkyEngine {
     this.lattice = lat
     this.scene.add(lat)
 
-    // Струните — вертикални нишки в тунела
+    // Струните - вертикални нишки в тунела
     const sp = []; const sph = []; const st = []
     for (let k = 0; k < 260; k++) {
       const x = rand(-130, 130); const z = rand(-700, 120); const top = rand(90, 130); const bot = rand(-110, -40)
@@ -985,7 +985,7 @@ export class SkyEngine {
     this.bolt.geometry.attributes.position.needsUpdate = true
     this.flash = 1
     const dist = start.distanceTo(this.camera.position)
-    // ръчно извиканата мълния е само визуална — звукът идва от историята
+    // ръчно извиканата мълния е само визуална - звукът идва от историята
     if (this.onThunder && !manual) this.onThunder(Math.min(1, 900 / dist), Math.min(2.5, dist / 900))
   }
 
@@ -1031,7 +1031,7 @@ export class SkyEngine {
   }
 
   // Адаптивност. Първо плавно сваляме резолюцията (почти незабележимо), и едва ако
-  // и на минимум е бавно — качеството. Когато пак е бързо, резолюцията се връща.
+  // и на минимум е бавно - качеството. Когато пак е бързо, резолюцията се връща.
   _adapt (raw) {
     if (raw > 0.5) return // раздел във фонов режим / пауза
     this.ema = this.ema === undefined ? raw : this.ema * 0.9 + raw * 0.1

@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════
-//  Dice3D — дванадесетостенен зар на съдбата (D12) с Three.js.
+//  Dice3D - дванадесетостенен зар на съдбата (D12) с Three.js.
 //  Резултатът е предварително определен; анимацията „пада“ точно на него.
 // ═══════════════════════════════════════════════════════════════════
 import * as THREE from 'three'
@@ -45,7 +45,7 @@ export class Dice3D {
     const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: '#e3b55a', transparent: true, opacity: 0.9 }))
     die.add(edges)
 
-    // нормалите на 12-те стени — изчислени от самата геометрия
+    // нормалите на 12-те стени - изчислени от самата геометрия
     const pa = geo.attributes.position
     const normals = []
     const a = new THREE.Vector3(); const b = new THREE.Vector3(); const c = new THREE.Vector3()

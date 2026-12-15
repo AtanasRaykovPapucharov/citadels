@@ -44,7 +44,7 @@ export const ENEMIES = {
     intro: t('Янек е широк колкото врата, с ръце, покрити с белези от харпуни. Ухилва се. Ръждивите вият.', 'Janek is as wide as a door, arms scarred by harpoon ropes. He grins. The Rustfolk howl.'),
     moves: {
       punch: { kind: 'attack', dmg: 1, label: t('Юмрук', 'Punch') },
-      slam: { kind: 'heavy', dmg: 3, label: t('Тръшване', 'Slam'), telegraph: t('Хваща те за колана — ще те тръшне!', 'He grabs your belt — he’s going to slam you!') },
+      slam: { kind: 'heavy', dmg: 3, label: t('Тръшване', 'Slam'), telegraph: t('Хваща те за колана, ще те тръшне!', 'He grabs your belt, he’s going to slam you!') },
       taunt: { kind: 'guard', label: t('Перчи се', 'Shows off') }
     },
     pattern: ['punch', 'taunt', 'slam', 'punch']
@@ -55,7 +55,7 @@ export const ENEMIES = {
     intro: t('Празнотата се надига над релсите. Въздухът тече към нея като вода към отток.', 'The emptiness rises above the rails. Air flows into it like water into a drain.'),
     moves: {
       suck: { kind: 'attack', dmg: 1, label: t('Всмукване', 'Inhale') },
-      swallow: { kind: 'heavy', dmg: 3, label: t('Поглъщане', 'Swallow'), telegraph: t('Отваря се целият — ще погълне вагона!', 'It opens wide — it will swallow the car!') },
+      swallow: { kind: 'heavy', dmg: 3, label: t('Поглъщане', 'Swallow'), telegraph: t('Отваря се целият, ще погълне вагона!', 'It opens wide, it will swallow the car!') },
       haze: { kind: 'shadow', n: 1, label: t('Бяла мъгла', 'White haze') }
     },
     pattern: ['suck', 'haze', 'swallow']
@@ -94,10 +94,10 @@ export const ENEMIES = {
   beast: {
     name: t('Корнорогът', 'The Hornroot'), art: 'beast', hp: 9,
     strikeDc: 10, songDc: 9, songDmg: 2, songStun: true, fleeDc: 10,
-    intro: t('Звярът е покрит с мъх, а от главата му растат клони. Не е зъл. Просто е у дома си — а ти не си.', 'The beast is draped in moss, branches growing from its skull. It isn’t evil. It is home — and you are not.'),
+    intro: t('Звярът е покрит с мъх, а от главата му растат клони. Не е зъл. Просто е у дома си, а ти не си.', 'The beast is draped in moss, branches growing from its skull. It isn’t evil. It is home, and you are not.'),
     moves: {
       horn: { kind: 'attack', dmg: 2, label: t('Рогове', 'Horns') },
-      charge: { kind: 'heavy', dmg: 4, label: t('Атака', 'Charge'), telegraph: t('Рие с копито — ще атакува!', 'It paws the ground — it will charge!') },
+      charge: { kind: 'heavy', dmg: 4, label: t('Атака', 'Charge'), telegraph: t('Рие с копито, ще атакува!', 'It paws the ground, it will charge!') },
       roar: { kind: 'guard', label: t('Рев', 'Roar') }
     },
     pattern: ['roar', 'horn', 'charge']
@@ -108,7 +108,7 @@ export const ENEMIES = {
     intro: t('Ксера разперва ръце и Хоралът запява с нея. Това не е разговор. Това е дуел на гласове.', 'Xera spreads her arms and the Choir sings with her. This is not a conversation. It is a duel of voices.'),
     moves: {
       weight: { kind: 'drain', stat: 'glas', n: 1, label: t('Тежестта', 'The Weight') },
-      crush: { kind: 'heavy', dmg: 2, stat: 'glas', label: t('Сто години', 'A Hundred Years'), telegraph: t('Хоралът се надига зад нея — ще те смаже!', 'The Choir swells behind her — she will crush you!') },
+      crush: { kind: 'heavy', dmg: 2, stat: 'glas', label: t('Сто години', 'A Hundred Years'), telegraph: t('Хоралът се надига зад нея, ще те смаже!', 'The Choir swells behind her, she will crush you!') },
       choir: { kind: 'heal', n: 2, label: t('Хорът', 'The Choir') },
       silver: { kind: 'attack', dmg: 1, label: t('Сребърен поглед', 'Silver Gaze') }
     },

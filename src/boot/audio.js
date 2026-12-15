@@ -2,7 +2,7 @@ import { defineBoot } from '#q-app/wrappers'
 import { audio } from 'src/audio/AudioEngine'
 import { useMetaStore } from 'stores/meta'
 
-// Браузърите позволяват звук едва след първия жест — отключваме го тогава.
+// Браузърите позволяват звук едва след първия жест - отключваме го тогава.
 export default defineBoot(() => {
   const meta = useMetaStore()
   audio.setVolumes({ music: meta.settings.music, sfx: meta.settings.sfx, muted: meta.settings.muted })

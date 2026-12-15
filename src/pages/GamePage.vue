@@ -152,7 +152,7 @@ function battleDone (result) {
   const spec = battle.value
   if (!spec) return // двойно докосване по време на затварянето
   battle.value = null
-  // загубена битка, която не води до смърт — store-ът те пощадява (outcome.spare)
+  // загубена битка, която не води до смърт - store-ът те пощадява (outcome.spare)
   finishPending(game.outcomeFrom(spec, result))
 }
 

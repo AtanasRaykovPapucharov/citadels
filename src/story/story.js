@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════
-//  ЦИТАДЕЛИ НА ВЯТЪРА — сглобяване на историята
+//  ЦИТАДЕЛИ НА ВЯТЪРА - сглобяване на историята
 //  Всеки текст е двуезичен: t('български', 'English')
 //  Абзац:   t(...) | [s => условие, t(...)] | { oneOf: [t(...), t(...)] }
 //  Избор:   { text, to | check | random | battle | puzzle, fx, if, req, icon, sfx, hint }
@@ -34,7 +34,7 @@ export const COMPASS_GENERIC = [
   t('Стрелката се върти бавно, като часовник, който брои нещо, което не е време.', 'The needle turns slowly, like a clock counting something that isn’t time.'),
   t('Стрелката сочи там, откъдето дойде. Може би си изгубила нещо по пътя.', 'The needle points back the way you came. Perhaps you lost something on the road.'),
   t('Стрелката сочи нагоре. Винаги нагоре, когато Тео е наблизо.', 'The needle points up. Always up, when Theo is near.'),
-  t('Стрелката трепери. Компасът се страхува — значи и ти трябва.', 'The needle trembles. The compass is afraid — so you should be too.')
+  t('Стрелката трепери. Компасът се страхува, значи и ти трябва.', 'The needle trembles. The compass is afraid, so you should be too.')
 ]
 export const COMPASS_LIES = [
   t('Стрелката сочи наляво. Уверено. Твърде уверено.', 'The needle points left. Confidently. Too confidently.'),

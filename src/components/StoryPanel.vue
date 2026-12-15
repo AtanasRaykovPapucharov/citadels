@@ -81,8 +81,14 @@ const words = computed(() => {
     let text = p
     let cap = ''
     if (pi === 0 && /^\p{L}/u.test(text)) { cap = text.charAt(0); text = text.slice(1) }
-    const ws = text.split(/\s+/).filter(Boolean).map(t => ({ t, i, d: (i++) * sp + pi * sp * 6 }))
-    return { cap, words: ws, dialog: /^[—“"]/.test(p.trim()) }
+    // самотното тире се залепва за следващата дума (непрекъсваем интервал), за да не виси в края на ред
+    const toks = text.split(/\s+/).filter(Boolean).reduce((a, t) => {
+      if (a.length && a[a.length - 1] === '-') a[a.length - 1] = '-\u00a0' + t
+      else a.push(t)
+      return a
+    }, [])
+    const ws = toks.map(t => ({ t, i, d: (i++) * sp + pi * sp * 6 }))
+    return { cap, words: ws, dialog: /^(-\s|[“"„])/.test(p.trim()) }
   })
 })
 const totalMs = computed(() => {
@@ -131,7 +137,7 @@ function skip () {
   done.value = true
   showChoices.value = true
 }
-// Изборът се „налива“ със злато, останалите избледняват — после страницата се обръща
+// Изборът се „налива“ със злато, останалите избледняват - после страницата се обръща
 const picked = ref(null)
 function onPick (c) {
   if (picked.value !== null || c.locked) return

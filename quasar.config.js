@@ -1,4 +1,4 @@
-// Цитадели на вятъра — Quasar config
+// Цитадели на вятъра - Quasar config
 import { defineConfig } from "#q-app/wrappers";
 
 export default defineConfig((/* ctx */) => {
@@ -14,7 +14,7 @@ export default defineConfig((/* ctx */) => {
             },
             vueRouterMode: "hash",
             publicPath: "/citadelsofthewind/",
-            // Three.js е голям — разделяме го в отделен chunk
+            // Three.js е голям - разделяме го в отделен chunk
             extendViteConf(viteConf) {
                 viteConf.build = viteConf.build || {};
                 viteConf.build.chunkSizeWarningLimit = 1400;

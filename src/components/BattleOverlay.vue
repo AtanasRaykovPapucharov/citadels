@@ -124,7 +124,7 @@ const slashCrit = ref(false)
 const ringsKey = ref(0)
 const lungeFx = ref(false)
 const hpPrev = ref(0)
-// искри за победата — случайни посоки
+// искри за победата - случайни посоки
 const sparks = Array.from({ length: 22 }, (_, i) => {
   const a = (i / 22) * Math.PI * 2 + Math.random() * 0.3
   const d = 70 + Math.random() * 90
@@ -157,7 +157,7 @@ const intentText = computed(() => {
     : k === 'drain' ? t('battle.intents.drain', { n: m.n, stat: statName(m.stat) })
       : k === 'heal' ? t('battle.intents.heal', { n: m.n })
         : k === 'shadow' ? t('battle.intents.shadow', { n: m.n }) : t('battle.intents.guard')
-  return `${base} — ${det}`
+  return `${base} - ${det}`
 })
 
 const wait = (ms) => new Promise(r => setTimeout(r, ms))
