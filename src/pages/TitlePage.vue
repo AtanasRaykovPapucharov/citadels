@@ -9,6 +9,8 @@
       </div>
     </transition>
 
+    <!-- обратно към Game Book Hub -->
+    <gbh-hub-link v-if="awake" floating corner="tl" class="hub-link"></gbh-hub-link>
     <div v-if="awake" class="lang">
       <button :class="{ on: meta.settings.locale === 'bg' }" @click="setLang('bg')">BG</button>
       <button :class="{ on: meta.settings.locale === 'en' }" @click="setLang('en')">EN</button>
