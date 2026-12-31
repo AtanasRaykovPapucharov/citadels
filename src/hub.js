@@ -49,7 +49,9 @@ export function connectHub ({ store, gbh }) {
   const meta = useMetaStore(store)
 
   const sendStatus = () => {
-    const node = NODES[game.nodeId]
+    // случайните събития нямат своя част (всички са act: 2) - броим частта, към която продължава историята
+    const cur = NODES[game.nodeId]
+    const node = cur?.event && game.after ? NODES[game.after] : cur
     if (!node || node.act === undefined) return
     const ch = ACTS[node.act]
     const pct = Math.min(100, Math.round((node.act / 4) * 100))

@@ -43,6 +43,7 @@ class AudioEngine {
     this.musicVol = 0.6
     this.sfxVol = 0.8
     this.muted = false
+    this.haptics = true
     this.mood = null
     this.voices = []
     this.sparkleTimer = null
@@ -78,7 +79,8 @@ class AudioEngine {
     if (this.pendingMood) { const m = this.pendingMood; this.pendingMood = null; this.setMood(m) }
   }
 
-  setVolumes ({ music, sfx, muted }) {
+  setVolumes ({ music, sfx, muted, haptics }) {
+    if (haptics !== undefined) this.haptics = haptics
     if (music !== undefined) this.musicVol = music
     if (sfx !== undefined) this.sfxVol = sfx
     if (muted !== undefined) this.muted = muted
@@ -250,6 +252,7 @@ class AudioEngine {
 
   // ───────────────────────── ефекти ─────────────────────────
   play (name, opt = {}) {
+    if (this.haptics && HAPTIC[name] !== undefined) this.vibrate(HAPTIC[name])
     if (!this.ready || this.muted) return
     const fx = this.FX[name]
     if (fx) fx.call(this, opt)
@@ -263,8 +266,25 @@ class AudioEngine {
   }
 
   vibrate (pattern) {
+    // само след жест на потребителя (иначе браузърът я блокира и пише предупреждение)
+    if (!this.ready) return
     try { if (navigator.vibrate) navigator.vibrate(pattern) } catch (e) { /* няма значение */ }
   }
+}
+
+// Тактилен отговор (вибрация) за някои звуци - работи и при изключен звук
+const HAPTIC = {
+  heartbeat: [60, 160, 60],
+  success: 30,
+  fail: [90, 60, 120],
+  impact: 160,
+  battle_start: 60,
+  hurt: 70,
+  defeat: [100, 80, 160],
+  dice: [8, 40, 8, 40, 8],
+  victory: [30, 50, 30, 50, 90],
+  song_hit: 20,
+  stat_down: 25
 }
 
 AudioEngine.prototype.FX = {
@@ -298,7 +318,6 @@ AudioEngine.prototype.FX = {
       this._tone(70, 0.18, { vol: 0.35, glide: 40, when: i * 0.85, rev: 0.1 })
       this._tone(60, 0.22, { vol: 0.25, glide: 35, when: i * 0.85 + 0.22, rev: 0.1 })
     }
-    this.vibrate([60, 160, 60])
   },
   dice () {
     let t = 0
@@ -309,17 +328,14 @@ AudioEngine.prototype.FX = {
   },
   success () {
     [72, 79, 84, 88].forEach((n, i) => this._bell(NOTE(n), 0.1, 2.2, this.sfx, 0.7, i * 0.09))
-    this.vibrate(30)
   },
   fail () {
     this._tone(98, 0.9, { type: 'triangle', vol: 0.22, glide: 60, rev: 0.4 })
     this._tone(104, 0.9, { type: 'triangle', vol: 0.15, glide: 63, rev: 0.4 })
-    this.vibrate([90, 60, 120])
   },
   impact () {
     this._tone(80, 1.2, { vol: 0.45, glide: 30, rev: 0.5 })
     this._noise(0.9, { type: 'lowpass', f0: 600, f1: 100, vol: 0.35, rev: 0.4 })
-    this.vibrate(160)
   },
   screech () {
     this._noise(0.9, { type: 'bandpass', f0: 5000, f1: 1600, q: 8, vol: 0.12, a: 0.05, rev: 0.6 })
@@ -387,7 +403,6 @@ AudioEngine.prototype.FX = {
     this._tone(NOTE(38), 1.2, { type: 'sawtooth', vol: 0.06, a: 0.05, rev: 0.6 })
     this._noise(0.6, { type: 'lowpass', f0: 300, vol: 0.3, rev: 0.4 })
     ;[50, 53, 57].forEach((n, i) => this._bell(NOTE(n), 0.06, 1.5, this.sfx, 0.6, i * 0.08))
-    this.vibrate(60)
   },
   hit () {
     this._noise(0.18, { type: 'bandpass', f0: 1800, f1: 400, q: 1.5, vol: 0.28, a: 0.002, rev: 0.2 })
@@ -398,11 +413,11 @@ AudioEngine.prototype.FX = {
     this._noise(0.4, { type: 'highpass', f0: 3000, vol: 0.06, rev: 0.6 })
   },
   miss () { this._noise(0.35, { type: 'bandpass', f0: 900, f1: 2400, q: 1, vol: 0.08, a: 0.02, rev: 0.2 }) },
-  hurt () { this._tone(110, 0.3, { type: 'triangle', vol: 0.28, glide: 55, rev: 0.2 }); this._noise(0.2, { type: 'lowpass', f0: 800, vol: 0.2, rev: 0.1 }); this.vibrate(70) },
+  hurt () { this._tone(110, 0.3, { type: 'triangle', vol: 0.28, glide: 55, rev: 0.2 }); this._noise(0.2, { type: 'lowpass', f0: 800, vol: 0.2, rev: 0.1 }) },
   whoosh_small () { this._noise(0.4, { type: 'bandpass', f0: 600, f1: 2000, q: 1, vol: 0.09, a: 0.05, rev: 0.2 }) },
   bell_small () { this._bell(NOTE(76), 0.18, 2.5, this.sfx, 0.9); this._bell(NOTE(83), 0.08, 2, this.sfx, 0.9, 0.05) },
   victory () { [62, 66, 69, 74].forEach((n, i) => this._bell(NOTE(n), 0.1, 2.5, this.sfx, 1, i * 0.1)); this._tone(NOTE(50), 1.5, { type: 'triangle', vol: 0.08, a: 0.05, rev: 0.8 }) },
-  defeat () { [57, 55, 52, 45].forEach((n, i) => this._tone(NOTE(n), 0.7, { type: 'triangle', vol: 0.08, a: 0.02, when: i * 0.22, rev: 0.8 })); this.vibrate([100, 80, 160]) },
+  defeat () { [57, 55, 52, 45].forEach((n, i) => this._tone(NOTE(n), 0.7, { type: 'triangle', vol: 0.08, a: 0.02, when: i * 0.22, rev: 0.8 })) },
   ending_bright () { [50, 57, 62, 66, 69, 74, 78, 81].forEach((n, i) => this._bell(NOTE(n), 0.07, 6, this.sfx, 1.2, i * 0.18)) },
   ending_warm () { [53, 60, 65, 69, 72, 77].forEach((n, i) => this._bell(NOTE(n), 0.07, 6, this.sfx, 1.2, i * 0.22)) },
   ending_cosmic () { [48, 55, 62, 64, 71, 76, 83, 88].forEach((n, i) => this._bell(NOTE(n), 0.06, 7, this.sfx, 1.3, i * 0.25)) },

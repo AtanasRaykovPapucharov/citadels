@@ -1,11 +1,16 @@
 // Цитадели на вятъра - Quasar config
 import { defineConfig } from "#q-app/wrappers";
 
+// STANDALONE=1 npx quasar build → самостоятелна версия: без връзка с хъба, от корена на сайта
+// (за отделен домейн). Без променливата билдът е за gamebookhub.com/citadelsofthewind/.
+const STANDALONE = !!process.env.STANDALONE;
+
 export default defineConfig((/* ctx */) => {
     return {
-        boot: ["gbh", "fonts", "icons", "i18n", "audio"],
-        css: ["app.scss"],
-        extras: ["material-symbols-rounded"],
+        boot: [...(STANDALONE ? [] : ["gbh"]), "fonts", "icons", "i18n", "audio"],
+        css: ["icons.scss", "app.scss"],
+        // иконките са изрязани до ползваните (src/css/icons.scss, npm run icons)
+        extras: [],
 
         build: {
           // <gbh-hub-link> е custom element от gamebookhub.com/embed/hub-link.js
@@ -17,7 +22,7 @@ export default defineConfig((/* ctx */) => {
                 node: "node20",
             },
             vueRouterMode: "hash",
-            publicPath: "/citadelsofthewind/",
+            publicPath: STANDALONE ? "./" : "/citadelsofthewind/",
             // Three.js е голям - разделяме го в отделен chunk
             extendViteConf(viteConf) {
                 viteConf.build = viteConf.build || {};

@@ -17,6 +17,7 @@ import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useGameStore } from 'stores/game'
 import { ITEMS, CODEX, QUESTS } from 'src/story/lore'
+import { ACHIEVEMENTS } from 'src/story/achievements'
 import { audio } from 'src/audio/AudioEngine'
 import { useLoc } from 'src/composables/loc'
 
@@ -45,6 +46,9 @@ watch(() => game.events.map(e => e.id).join(','), () => {
     } else if (e.type === 'echo') {
       ts = { kind: 'echo', icon: 'diamond', kicker: t('toast.echo'), name: Math.min(e.delta, 3) + ' / 3' }
       audio.play('wonder')
+    } else if (e.type === 'achv' && ACHIEVEMENTS[e.key]) {
+      ts = { kind: 'achv', icon: ACHIEVEMENTS[e.key].icon, kicker: t('toast.achv'), name: L(ACHIEVEMENTS[e.key].title) }
+      audio.play('triumph')
     } else if (e.type === 'stat') {
       const now = performance.now()
       if (now - lastStatSound > 300) { audio.play(e.delta > 0 ? 'stat_up' : 'stat_down'); lastStatSound = now }
@@ -72,6 +76,11 @@ watch(() => game.events.map(e => e.id).join(','), () => {
 .n { font: 600 19px/1.1 var(--f-display); color: var(--ink); }
 .toast-enter-active { transition: all .7s cubic-bezier(.2, .8, .2, 1); }
 .toast-leave-active { transition: all .6s ease; }
-.toast-enter-from { opacity: 0; transform: translateY(-16px) scale(.92); filter: blur(6px); }
+.toast-enter-from { opacity: 0; transform: translateY(-16px) scale(.92); }
+// постижение: златна рамка и отблясък, който минава веднъж
+.achv { position: relative; overflow: hidden; border: 1px solid rgba(255, 214, 140, 0.55); }
+.achv .ic { color: #1a1206; background: radial-gradient(circle at 35% 30%, #fff2c8, #e3b55a 60%, #9a6a1c); box-shadow: 0 0 28px -2px rgba(255, 210, 120, 0.85); }
+.achv::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, rgba(255, 236, 190, 0.35) 50%, transparent 70%); transform: translateX(-100%); animation: achv-shine 1.6s .35s ease-out forwards; }
+@keyframes achv-shine { to { transform: translateX(100%); } }
 .toast-leave-to { opacity: 0; transform: translateY(-8px); }
 </style>

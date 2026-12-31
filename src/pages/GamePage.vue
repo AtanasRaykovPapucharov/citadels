@@ -35,7 +35,7 @@
     <BattleOverlay :spec="battle" @done="battleDone" />
     <PuzzleOverlay :spec="puzzle" @done="puzzleDone" />
     <CompassOverlay :data="compass" :left="game.compassLeft" @close="compass = null" />
-    <EndingOverlay :id="endingId" :is-new="endingNew" @restart="restart" @endings="toEndings" @home="home" />
+    <EndingOverlay :id="endingId" :is-new="endingNew" @restart="restart" @checkpoint="fromCheckpoint" @endings="toEndings" @home="home" />
 
     <InventoryDialog v-model="inv" />
     <JournalDialog v-model="journal" :tab="journalTab" />
@@ -194,6 +194,15 @@ function showEnding () {
   skyPulse(2)
 }
 function restart () { if (!endingId.value) return; endingId.value = null; shownChapters.clear(); game.newGame(); panelKey.value++ }
+// след смърт: обратно в началото на главата, със състоянието отпреди
+function fromCheckpoint () {
+  if (!endingId.value) return
+  if (!game.restoreCheckpoint()) { restart(); return }
+  endingId.value = null
+  panelKey.value++
+  audio.play('wonder')
+  skyPulse(1.6)
+}
 function toEndings () { endingId.value = null; router.push({ name: 'endings' }) }
 function home () { settings.value = false; endingId.value = null; router.push({ name: 'title' }) }
 

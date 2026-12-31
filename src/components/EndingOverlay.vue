@@ -12,7 +12,7 @@
           <template v-for="(w, wi) in words" :key="wi"><span class="word"><span v-for="(ch, ci) in w.chars" :key="ci" class="ch" :style="{ '--i': w.start + ci }">{{ ch }}</span></span>{{ ' ' }}</template>
         </h1>
         <div class="tone">{{ L(E.tone) }}</div>
-        <p class="epi f-display">“{{ L(E.epigraph) }}”</p>
+        <p class="epi f-display">{{ Q(E.epigraph) }}</p>
 
         <div class="stats">
           <div><b>{{ game.history.length }}</b><span>{{ $t('ending.choices') }}</span></div>
@@ -28,8 +28,20 @@
           </div>
         </div>
 
+        <div class="achv-line">
+          <q-icon name="military_tech" size="16px" /> {{ $t('ending.achv', { a: meta.achievementsFound, b: meta.achievementsTotal }) }}
+        </div>
+
         <div class="btns">
-          <button class="btn-epic" @click="$emit('restart')">{{ $t('ending.restart') }}</button>
+          <button v-if="checkpoint" class="btn-epic" @click="$emit('checkpoint')">
+            <q-icon name="history" size="18px" /> {{ $t('ending.checkpoint', { ch: L(checkpoint.chapter.title) }) }}
+          </button>
+          <button class="btn-epic" :class="{ ghost: !!checkpoint }" @click="$emit('restart')">{{ $t('ending.restart') }}</button>
+        </div>
+        <div class="btns second">
+          <button class="btn-epic ghost" :disabled="sharing" @click="share">
+            <q-icon :name="shareDone ? 'task_alt' : 'share'" size="18px" /> {{ shareDone ? $t('ending.saved') : $t('ending.share') }}
+          </button>
           <button class="btn-epic ghost" @click="$emit('endings')">{{ $t('ending.all') }}</button>
           <button class="btn-epic ghost" @click="$emit('home')">{{ $t('ending.home') }}</button>
         </div>
@@ -40,16 +52,18 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { shareEndingCard } from 'src/composables/shareCard'
 import { useGameStore } from 'stores/game'
 import { useMetaStore } from 'stores/meta'
 import { ENDINGS } from 'src/story/lore'
 import { useLoc } from 'src/composables/loc'
 const props = defineProps({ id: String, isNew: Boolean })
-defineEmits(['restart', 'endings', 'home'])
+defineEmits(['restart', 'endings', 'home', 'checkpoint'])
 const game = useGameStore()
 const meta = useMetaStore()
-const { L } = useLoc()
+const { L, Q } = useLoc()
 const E = computed(() => ENDINGS[props.id] || ENDINGS.lost)
 const questsDone = computed(() => game.questList.filter(q => q.st === 'done').length)
 const words = computed(() => {
@@ -57,6 +71,35 @@ const words = computed(() => {
   return L(E.value.title).split(' ').map(w => { const o = { chars: [...w], start: i }; i += w.length + 1; return o })
 })
 const minutes = computed(() => Math.max(1, Math.round((Date.now() - game.startedAt) / 60000)))
+const { t } = useI18n()
+
+// след смърт - продължаване от началото на главата
+const checkpoint = computed(() => (props.id === 'lost' ? game.checkpointInfo() : null))
+
+// споделяне на финала като картинка
+const sharing = ref(false)
+const shareDone = ref(false)
+watch(() => props.id, () => { shareDone.value = false })
+async function share () {
+  if (sharing.value) return
+  sharing.value = true
+  try {
+    const e = E.value
+    const res = await shareEndingCard({
+      title: L(e.title), tone: L(e.tone), epigraph: Q(e.epigraph), icon: e.icon, color: e.color,
+      kicker: t('app.docTitle'),
+      footer: (document.querySelector('link[rel="canonical"]')?.href || '').replace(/^https?:\/\//, '').replace(/\/$/, ''),
+      seed: game.seed,
+      stats: [
+        { value: game.history.length, label: t('ending.choices') },
+        { value: game.battlesWon, label: t('ending.battles') },
+        { value: meta.endingsFound + '/' + meta.endingsTotal, label: t('endingsPage.title') },
+        { value: minutes.value, label: t('ending.minutes') }
+      ]
+    }, { title: t('app.docTitle'), text: t('ending.shareText', { t: L(e.title) }) })
+    if (res === 'saved' || res === 'shared') shareDone.value = true
+  } finally { sharing.value = false }
+}
 </script>
 
 <style lang="scss" scoped>
@@ -74,7 +117,7 @@ const minutes = computed(() => Math.max(1, Math.round((Date.now() - game.started
 .ttl { margin: 6px 0 4px; font-size: clamp(42px, 8vw, 92px); line-height: 1; font-weight: 600; color: var(--ec); text-shadow: 0 0 60px var(--ec); }
 .word { display: inline-block; white-space: nowrap; }
 .ch { display: inline-block; opacity: 0; animation: letter 1.4s cubic-bezier(.2, .8, .2, 1) forwards; animation-delay: calc(.9s + var(--i) * 55ms); }
-@keyframes letter { from { opacity: 0; transform: translateY(30px); filter: blur(12px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes letter { from { opacity: 0; transform: translateY(30px) scale(.9); } to { opacity: 1; transform: none; } }
 .tone { font: 700 12px var(--f-ui); letter-spacing: .4em; text-transform: uppercase; color: var(--ink); opacity: 0; animation: up 1s 1.8s forwards; }
 .epi { font-size: 26px; font-style: italic; color: #e8e0d0; margin: 18px 0 26px; opacity: 0; animation: up 1.4s 2.2s forwards; }
 .stats { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; opacity: 0; animation: up 1s 2.7s forwards; }
@@ -87,6 +130,10 @@ const minutes = computed(() => Math.max(1, Math.round((Date.now() - game.started
 .mini.cur { animation: pulse 1.4s ease-in-out infinite; transform: scale(1.15); }
 @keyframes pulse { 50% { box-shadow: 0 0 26px 2px var(--mc); } }
 .btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; opacity: 0; animation: up 1s 3.3s forwards; }
+.achv-line { display: flex; align-items: center; justify-content: center; gap: 6px; margin: -8px 0 18px; font: 600 11px var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--gold-hi); opacity: 0; animation: up 1s 3.1s forwards; }
+.btns.second { margin-top: 10px; animation-delay: 3.5s; }
+.btns .btn-epic .q-icon { margin-right: 6px; }
+.btns .btn-epic[disabled] { opacity: .6; }
 .tip { font: 400 13px var(--f-body); color: var(--muted); font-style: italic; margin-top: 20px; opacity: 0; animation: up 1s 3.8s forwards; }
 @keyframes up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 .end-enter-active { transition: opacity 1.4s ease; }

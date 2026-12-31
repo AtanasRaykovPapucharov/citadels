@@ -6,12 +6,14 @@ import { defineStore, acceptHMRUpdate } from 'pinia'
 import { NODES, START, COMPASS_GENERIC, COMPASS_LIES, EVENT_ZONES, sceneZone } from 'src/story/story'
 import { QUESTS } from 'src/story/lore'
 import { L } from 'src/story/t'
-import { useMetaStore } from './meta'
+import { useMetaStore, CHECKPOINT_KEY } from './meta'
 
 const SAVE = 'citadels.save.v2'
 const STAT_KEYS = ['dah', 'glas', 'syanka']
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const EVENT_CHANCE = 0.24
+// Полетата, които се пазят в записа (и в контролната точка)
+const SAVE_FIELDS = ['nodeId', 'dah', 'glas', 'syanka', 'orin', 'echoes', 'items', 'flags', 'quests', 'history', 'visits', 'compassLeft', 'seed', 'turn', 'rolls', 'battlesWon', 'puzzles', 'minDah', 'past', 'after', 'seenEvents', 'lastEventTurn', 'startedAt']
 
 function hash (str) {
   let h = 2166136261
@@ -37,6 +39,9 @@ function freshState () {
     turn: 0,
     rolls: 0,
     battlesWon: 0,
+    puzzles: 0,
+    minDah: 6, // най-ниският Дъх в тази игра (за постиженията)
+    past: [], // финалите от предишни игри - светът ги помни
     after: null, // къде продължава историята след събитие
     seenEvents: [],
     lastEventTurn: 0,
@@ -94,6 +99,12 @@ export const useGameStore = defineStore('game', {
       if (this.events.length > 14) this.events.splice(0, this.events.length - 14)
     },
 
+    // Проверка на постиженията; новите излизат като известия
+    _ach (trig, data) {
+      const meta = useMetaStore()
+      for (const id of meta.checkAchievements({ g: this, trig, data })) this._event('achv', id, 1)
+    },
+
     setQuest (id, st) {
       if (!QUESTS[id]) return
       const cur = this.quests[id]
@@ -113,6 +124,7 @@ export const useGameStore = defineStore('game', {
           if (d !== 0) this._event('stat', k, d)
         }
       }
+      if (this.dah < this.minDah) this.minDah = this.dah
       if (fx.orin) this.orin = clamp(this.orin + fx.orin, -5, 5)
       if (fx.add) for (const it of fx.add) if (!this.items.includes(it)) { this.items.push(it); this._event('item', it, 1) }
       if (fx.remove) for (const it of fx.remove) { const i = this.items.indexOf(it); if (i >= 0) { this.items.splice(i, 1); this._event('item', it, -1) } }
@@ -136,6 +148,8 @@ export const useGameStore = defineStore('game', {
       meta.plays++
       meta.persist()
       Object.assign(this, freshState())
+      this.past = Object.keys(meta.endings)
+      try { localStorage.removeItem(CHECKPOINT_KEY) } catch (e) { /* */ }
       this.enterNode(START)
     },
 
@@ -157,6 +171,7 @@ export const useGameStore = defineStore('game', {
       if (this.dah <= 0 && !node.ending && this._spare) { this.dah = 1 }
       this._spare = false
       if (this.dah <= 0 && !node.ending && depth < 4) return this.enterNode('end_lost', depth + 1)
+      if (node.event) useMetaStore().seeEvent(id)
       if (node.ending) {
         this.ending = node.ending
         // главната задача се решава на финала
@@ -164,9 +179,12 @@ export const useGameStore = defineStore('game', {
         const meta = useMetaStore()
         const isNew = meta.unlockEnding(node.ending)
         this._event('ending', node.ending, isNew ? 1 : 0)
+        if (node.ending === 'lost') { meta.bump('deaths'); meta.persist() }
         this.clearSave()
+        this._ach('ending', node.ending)
       } else {
         this.ending = null
+        if (node.chapter) this.saveCheckpoint()
         this.save()
       }
     },
@@ -206,11 +224,12 @@ export const useGameStore = defineStore('game', {
     // Изход от битка / пъзел / таймер → нормален изход
     outcomeFrom (spec, result) {
       // spec: { win|pass, lose|fail, flee, winFx|passFx, loseFx|failFx, fleeFx }
-      if (result === 'win' || result === 'pass') return { to: spec.win || spec.pass, fx: spec.winFx || spec.passFx, result }
+      const ptype = spec.type // само пъзелите имат тип
+      if (result === 'win' || result === 'pass') return { to: spec.win || spec.pass, fx: spec.winFx || spec.passFx, result, ptype }
       if (result === 'flee') return { to: spec.flee, fx: spec.fleeFx, result }
       const to = spec.lose || spec.fail
       // загуба в битка, която не води до смърт, не бива да убива
-      return { to, fx: spec.loseFx || spec.failFx, result, spare: result === 'lose' && to !== 'end_lost' }
+      return { to, fx: spec.loseFx || spec.failFx, result, ptype, spare: result === 'lose' && to !== 'end_lost' }
     },
 
     commit (choice, outcome) {
@@ -223,15 +242,23 @@ export const useGameStore = defineStore('game', {
         check: outcome.check ? { success: outcome.check.success, roll: outcome.check.roll, total: outcome.check.total, dc: outcome.check.dc } : null,
         result: outcome.result || null
       })
-      if (outcome.check) this.rolls++
-      if (outcome.result === 'win') this.battlesWon++
+      const meta = useMetaStore()
+      meta.bump('choices')
+      if (outcome.check) { this.rolls++; meta.bump('rolls') }
+      if (outcome.result === 'win') { this.battlesWon++; meta.bump('battles') }
+      if (outcome.ptype && outcome.result === 'pass') { this.puzzles++; meta.bump('puzzles') }
+      meta.persist()
       if (choice) this.applyFx(choice.fx)
       this.applyFx(outcome.fx)
       if (outcome.spare && this.dah <= 0) this.dah = 1
       let to = outcome.to
       if (to === '@after') to = this.after || 'end_lost'
       if (outcome.spare && to !== 'end_lost') { this._spare = true; if (this.dah <= 0) this.dah = 1 }
+      if (outcome.check) this._ach('roll', outcome.check.roll)
+      if (outcome.result === 'win') this._ach('battle', 'win')
+      if (outcome.ptype) this._ach('puzzle', { type: outcome.ptype, result: outcome.result })
       this.enterNode(this._maybeEvent(to))
+      if (!this.ending) this._ach('step')
     },
 
     // Непредсказуемост: понякога пътят се прекъсва от събитие
@@ -261,6 +288,7 @@ export const useGameStore = defineStore('game', {
       const r = this.rng()
       if (node.compass && r > 0.18) text = L(node.compass, loc)
       else if (r < 0.18) { text = L(COMPASS_LIES[Math.floor(this.rng() * COMPASS_LIES.length)], loc); lie = true } else text = L(COMPASS_GENERIC[Math.floor(this.rng() * COMPASS_GENERIC.length)], loc)
+      if (lie) this._ach('compass_lie')
       let whisper = null
       if (this.syanka >= 5) {
         const w = this.rng() < 0.5
@@ -271,13 +299,14 @@ export const useGameStore = defineStore('game', {
       return { text, lie, whisper }
     },
 
+    _snapshot () {
+      const data = {}
+      SAVE_FIELDS.forEach(k => { data[k] = this[k] })
+      return JSON.stringify(data)
+    },
+
     save () {
-      try {
-        const keys = ['nodeId', 'dah', 'glas', 'syanka', 'orin', 'echoes', 'items', 'flags', 'quests', 'history', 'visits', 'compassLeft', 'seed', 'turn', 'rolls', 'battlesWon', 'after', 'seenEvents', 'lastEventTurn', 'startedAt']
-        const data = {}
-        keys.forEach(k => { data[k] = this[k] })
-        localStorage.setItem(SAVE, JSON.stringify(data))
-      } catch (e) { /* */ }
+      try { localStorage.setItem(SAVE, this._snapshot()) } catch (e) { /* */ }
     },
 
     load () {
@@ -285,6 +314,31 @@ export const useGameStore = defineStore('game', {
         const d = JSON.parse(localStorage.getItem(SAVE))
         if (!d || !NODES[d.nodeId]) return false
         Object.assign(this, freshState(), d, { events: [], ending: null })
+        return true
+      } catch (e) { return false }
+    },
+
+    // Контролна точка: началото на всяка глава. След смърт можеш да продължиш оттам.
+    saveCheckpoint () {
+      try { localStorage.setItem(CHECKPOINT_KEY, this._snapshot()) } catch (e) { /* */ }
+    },
+
+    checkpointInfo () {
+      try {
+        const d = JSON.parse(localStorage.getItem(CHECKPOINT_KEY))
+        const node = d && NODES[d.nodeId]
+        if (!node || !node.chapter) return null
+        return { nodeId: d.nodeId, chapter: node.chapter }
+      } catch (e) { return null }
+    },
+
+    restoreCheckpoint () {
+      try {
+        const d = JSON.parse(localStorage.getItem(CHECKPOINT_KEY))
+        if (!d || !NODES[d.nodeId]) return false
+        Object.assign(this, freshState(), d, { events: [], ending: null })
+        this.save()
+        this._ach('checkpoint')
         return true
       } catch (e) { return false }
     },

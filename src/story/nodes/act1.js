@@ -17,6 +17,10 @@ export default {
         'Above the fog drift the Citadels, living jellyfish as large as mountains, with cities of glass and bone built upon their backs. They drink no water and eat no bread. They feed on song. And once a year they descend to take their tithe: the children with the purest voices.'),
       t('Ти си Вела, дъщерята на Ирис. На седемнадесет си. Пазиш Мъгления звън на Кулата Сирин. Майка ти слезе в мъглата преди шест години и не се върна. Остави ти един компас и един брат.',
         'You are Vela, daughter of Iris. You are seventeen. You keep the Fog Bell of Sirin Tower. Your mother went down into the fog six years ago and never came back. She left you a compass and a brother.'),
+      // минали животи: светът помни предишните ти игри
+      [s => (s.past || []).includes('lost'), t('Понякога сънуваш, че вече си живяла този ден. Че си умряла в него. Събуждаш се с вкус на мъгла в устата.', 'Sometimes you dream that you have lived this day before. That you died in it. You wake with the taste of fog in your mouth.')],
+      [s => (s.past || []).some(e => ['freewind', 'chorus', 'root', 'zenith', 'beneath'].includes(e)), t('Някъде дълбоко в теб звъни спомен за светлина, която още не си видяла.', 'Somewhere deep inside you a memory rings, of a light you have not yet seen.')],
+      [s => (s.past || []).includes('mother'), t('Компасът е топъл в дланта ти. Преди не беше.', 'The compass is warm in your palm. It never used to be.')],
       t('Днес е денят на Десятъка.', 'Today is the day of the Tithe.')
     ],
     fx: { codex: ['litany'] },

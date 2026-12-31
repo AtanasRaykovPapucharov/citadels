@@ -5,7 +5,7 @@ import { useMetaStore } from 'stores/meta'
 // Браузърите позволяват звук едва след първия жест - отключваме го тогава.
 export default defineBoot(() => {
   const meta = useMetaStore()
-  audio.setVolumes({ music: meta.settings.music, sfx: meta.settings.sfx, muted: meta.settings.muted })
+  audio.setVolumes({ music: meta.settings.music, sfx: meta.settings.sfx, muted: meta.settings.muted, haptics: meta.settings.haptics })
   const unlock = () => {
     audio.unlock()
     window.removeEventListener('pointerdown', unlock)

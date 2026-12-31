@@ -7,5 +7,7 @@ export function useLoc () {
   const meta = useMetaStore()
   const loc = computed(() => meta.settings.locale || 'bg')
   const L = (v) => Lraw(v, loc.value)
-  return { loc, L }
+  // цитат в кавичките на езика: „…“ на български, “…” на английски
+  const Q = (v) => (loc.value === 'bg' ? '„' + L(v) + '“' : '“' + L(v) + '”')
+  return { loc, L, Q }
 }

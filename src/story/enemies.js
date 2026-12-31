@@ -61,7 +61,7 @@ export const ENEMIES = {
     pattern: ['suck', 'haze', 'swallow']
   },
   guard: {
-    name: t('Пазачът на струните', 'Warden of the Strings'), art: 'singer', hp: 8,
+    name: t('Пазачът на струните', 'Warden of the Strings'), art: 'singer', hp: 7,
     strikeDc: 9, songDc: 12, strikeDmg: 2,
     intro: t('От сянката излиза Певец с копие от кост. Превръзката му е бяла и чиста. Чул те е отдавна.', 'A Singer steps out of the shadow with a bone spear. His blindfold is white and clean. He heard you long ago.'),
     moves: {

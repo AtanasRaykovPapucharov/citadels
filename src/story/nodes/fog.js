@@ -108,7 +108,7 @@ export default {
           pass: 'f2_mother_seed', fail: 'f2_mother_seed', passFx: { glas: 1, echo: 1, set: { song_perfect: true } }, failFx: { set: { song_broken: true } } } },
       { text: t('„Не ти вярвам. Ти не си тя.“', '“I don’t believe you. You aren’t her.”'), to: 'f3_rise', icon: 'heart_broken', fx: { syanka: -1, set: { doubt_mother: true } } },
       { text: t('„Не искам да се връщам. Искам да остана с теб.“', '“I don’t want to go back. I want to stay with you.”'), icon: 'all_inclusive',
-        req: { label: t('Мъглата още не те познава (Сянка 4+)', 'The fog doesn’t know you yet (Shadow 4+)'), test: s => s.syanka >= 4 }, to: 'end_mother' }
+        req: { label: t('Мъглата вече те познава (Сянка 4+)', 'The fog already knows you (Shadow 4+)'), test: s => s.syanka >= 4 }, to: 'end_mother' }
     ]
   },
 
@@ -126,7 +126,7 @@ export default {
       { text: t('Вземи семето', 'Take the seed'), to: 'f3_rise', icon: 'spa', fx: { add: ['seed'] } },
       { text: t('„Не ти вярвам. Ти не си тя.“', '“I don’t believe you. You aren’t her.”'), to: 'f3_rise', icon: 'heart_broken', fx: { syanka: -1, set: { doubt_mother: true } } },
       { text: t('„Искам да остана с теб.“', '“I want to stay with you.”'), icon: 'all_inclusive',
-        req: { label: t('Мъглата още не те познава (Сянка 4+)', 'The fog doesn’t know you yet (Shadow 4+)'), test: s => s.syanka >= 4 }, to: 'end_mother' }
+        req: { label: t('Мъглата вече те познава (Сянка 4+)', 'The fog already knows you (Shadow 4+)'), test: s => s.syanka >= 4 }, to: 'end_mother' }
     ]
   },
 

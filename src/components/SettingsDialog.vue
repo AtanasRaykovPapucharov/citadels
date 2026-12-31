@@ -39,6 +39,10 @@
         <q-icon name="hourglass_disabled" /> <span>{{ $t('settings.relaxed') }}</span>
         <q-toggle v-model="s.relaxed" color="primary" @update:model-value="save" />
       </div>
+      <div v-if="canVibrate" class="row-s">
+        <q-icon name="vibration" /> <span>{{ $t('settings.haptics') }}</span>
+        <q-toggle v-model="s.haptics" color="primary" @update:model-value="apply" />
+      </div>
       <div class="actions">
         <button v-if="inGame" class="btn-epic ghost" @click="$emit('exit')">{{ $t('settings.toTitle') }}</button>
         <button class="btn-epic" @click="$emit('update:modelValue', false)">{{ $t('settings.done') }}</button>
@@ -60,8 +64,10 @@ const s = meta.settings
 const speeds = ['slow', 'normal', 'fast', 'instant']
 const sizes = [0.9, 1, 1.14]
 const qualities = ['low', 'medium', 'high']
+// вибрацията има смисъл само там, където я има (Android); iOS Safari не я поддържа
+const canVibrate = typeof navigator !== 'undefined' && 'vibrate' in navigator
 function save () { meta.persist() }
-function apply () { audio.setVolumes({ music: s.music, sfx: s.sfx, muted: s.muted }); save() }
+function apply () { audio.setVolumes({ music: s.music, sfx: s.sfx, muted: s.muted, haptics: s.haptics }); save() }
 </script>
 
 <style lang="scss" scoped>

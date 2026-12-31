@@ -112,13 +112,89 @@ export default {
         check: { stat: 'dah', dc: 11, label: t('Заровете на Янек', 'Janek’s Dice'), pass: '@after', fail: '@after', passFx: { add: ['mask'], echo: 1 }, failFx: { dah: -1 } } },
       { text: t('„Не играя с измамници.“', '“I don’t play with cheats.”'), icon: 'block', to: '@after', fx: { set: { rust_respect: true } } }
     ]
+  },
+  // ───── нови събития ─────
+  ev_wreck: {
+    ...EV, zone: 'sky', scene: 'sky_flight', art: 'kite', title: t('Мъртвото хвърчило', 'The Dead Kite'), sfxEnter: 'wonder',
+    kicker: t('Вихрово събитие', 'Whirlwind event'),
+    text: [
+      t('Във въздушното течение се носи разкъсано хвърчило на ръждив съгледвач. Пилотът още е вързан за рамката. Отдавна не е жив, но торбата на кръста му е непокътната.',
+        'A torn Rustfolk scout-kite drifts on the air current. The pilot is still strapped to the frame. He has not been alive for a long time, but the satchel at his waist is untouched.')
+    ],
+    choices: [
+      { text: t('Претърси торбата', 'Search the satchel'), icon: 'backpack', hint: t('Вятърът дава и взема', 'The wind gives and takes'),
+        random: [{ w: 2, to: '@after', fx: { dah: 2 } }, { w: 1, to: '@after', fx: { dah: -1 } }] },
+      { text: t('Изпей му погребалната песен на кулите', 'Sing him the towers’ funeral song'), icon: 'music_note', sfx: 'song', to: '@after', fx: { glas: 1 } },
+      { text: t('Остави го на вятъра', 'Leave him to the wind'), icon: 'air', to: '@after' }
+    ]
+  },
+  ev_wisps: {
+    ...EV, zone: 'fog', scene: 'fog_deep', art: 'fog', title: t('Блуждаещите светлини', 'The Wisps'), sfxEnter: 'whisper',
+    kicker: t('Вихрово събитие', 'Whirlwind event'),
+    text: [
+      t('В мъглата пред теб пламват светлини, топли и жълти като прозорци у дома. Някой те вика по име. С гласа на Тео.',
+        'Lights flare in the fog ahead, warm and yellow like the windows of home. Someone calls your name. In Theo’s voice.')
+    ],
+    fx: { codex: ['wisps'] },
+    choices: [
+      { text: t('Погледни ги със сянката си', 'Look at them with your shadow'), icon: 'visibility',
+        check: { stat: 'syanka', dc: 8, label: t('Да видиш истината', 'Seeing True'), pass: '@after', fail: '@after', passFx: { echo: 1 }, failFx: { dah: -2 } } },
+      { text: t('Затвори очи и се дръж за въжето', 'Close your eyes and hold on to the rope'), icon: 'visibility_off', to: '@after' },
+      { text: t('Тръгни след светлините', 'Follow the lights'), icon: 'directions_run', hint: t('Само мъглата знае', 'Only the fog knows'),
+        random: [{ w: 1, to: '@after', fx: { syanka: 2 } }, { w: 2, to: '@after', fx: { dah: -2, syanka: 1 } }] }
+    ]
+  },
+  ev_fisher: {
+    ...EV, zone: 'fog', scene: 'fog_rise', art: 'skiff', title: t('Слепият рибар', 'The Blind Fisher'), sfxEnter: 'swell',
+    kicker: t('Вихрово събитие', 'Whirlwind event'),
+    text: [
+      t('Върху плаваща платформа седи старец с въдица. Кордата потъва в бялото. - Ловя гласове - казва той, без да се обърне. - Изгубените пеят най-хубаво. Ще ми дадеш ли един твой?',
+        'On a drifting platform sits an old man with a fishing rod. The line sinks into the white. “I fish for voices,” he says without turning. “The lost ones sing the sweetest. Will you give me one of yours?”')
+    ],
+    fx: { codex: ['fisher'] },
+    choices: [
+      { text: t('Дай му един тон срещу камертона в кутията му', 'Give him a note in exchange for the fork in his box'), icon: 'tune', if: s => !has(s, 'tuning'),
+        to: '@after', fx: { glas: -1, add: ['tuning'] } },
+      { text: t('Попитай го за Тео', 'Ask him about Theo'), icon: 'help', to: '@after', fx: { syanka: 1, compass: 1 } },
+      { text: t('Хвани кордата и я издърпай', 'Seize the line and pull it up'), icon: 'phishing',
+        check: { stat: 'dah', dc: 10, label: t('Кордата', 'The Line'), pass: '@after', fail: '@after', passFx: { echo: 1 }, failFx: { dah: -2 } } }
+    ]
+  },
+  ev_combs: {
+    ...EV, zone: 'citadel', scene: 'archive', art: 'chorus', title: t('Залата на сотите', 'The Hall of Combs'), sfxEnter: 'choir',
+    kicker: t('Вихрово събитие', 'Whirlwind event'),
+    text: [
+      t('Коридорът се разширява в кухина, чиито стени са покрити с восъчни соти. Всяка пази по един изпят тон. Когато минаваш, те отговарят. И изведнъж чуваш собствения си глас отпреди години: пееш на Тео приспивна.',
+        'The corridor widens into a hollow whose walls are covered with waxen combs. Each one keeps a single sung note. As you pass, they answer. And suddenly you hear your own voice from years ago, singing Theo a lullaby.')
+    ],
+    choices: [
+      { text: t('Изпей с тях', 'Sing along with them'), icon: 'queue_music', sfx: 'song',
+        puzzle: { type: 'song', length: 4, label: t('Ехото на сотите', 'Echo of the Combs'), pass: '@after', fail: '@after', passFx: { echo: 1, glas: 1 }, failFx: { dah: -1 } } },
+      { text: t('Запуши уши и мини бързо', 'Cover your ears and hurry past'), icon: 'hearing', to: '@after' }
+    ]
+  },
+  ev_duststorm: {
+    ...EV, zone: 'rust', scene: 'storm', art: 'train', title: t('Ръждивата буря', 'The Rust Storm'), sfxEnter: 'rumble',
+    kicker: t('Вихрово събитие', 'Whirlwind event'),
+    text: [
+      t('Вятърът се обръща. Небето почернява и буря от прах и мълнии връхлита влака. Брезентът над товара се откъсва и плющи като крило.',
+        'The wind turns. The sky goes black, and a storm of dust and lightning slams into the train. The tarpaulin over the cargo tears loose and cracks like a wing.')
+    ],
+    timer: { sec: 8, to: '@after', fx: { dah: -1 }, msg: t('Стоиш като вкаменена. Парче ламарина те удря в рамото.', 'You stand frozen. A sheet of tin strikes your shoulder.') },
+    choices: [
+      { text: t('Помогни на Ръждивите да вържат товара', 'Help the Rustfolk tie down the cargo'), icon: 'handshake',
+        check: { stat: 'dah', dc: 9, label: t('Въжетата', 'The Ropes'), pass: '@after', fail: '@after', passFx: { set: { rust_respect: true } }, failFx: { dah: -2 } } },
+      { text: t('Качи се на покрива и удари сребърното езиче', 'Climb onto the roof and strike the silver clapper'), icon: 'notifications', sfx: 'bell',
+        req: { label: t('Изисква: Сребърното езиче', 'Requires: The Silver Clapper'), test: s => has(s, 'bell') }, to: '@after', fx: { glas: 1, set: { rust_respect: true } } },
+      { text: t('Скрий се в котелното', 'Hide in the boiler room'), icon: 'visibility_off', to: '@after' }
+    ]
   }
 }
 
 // Кои събития могат да се появят в коя зона
 export const EVENT_ZONES = {
-  sky: ['ev_scouts', 'ev_star', 'ev_airpocket'],
-  fog: ['ev_spores', 'ev_whisper'],
-  citadel: ['ev_patrol', 'ev_child', 'ev_vein'],
-  rust: ['ev_vultures', 'ev_dice', 'ev_star']
+  sky: ['ev_scouts', 'ev_star', 'ev_airpocket', 'ev_wreck'],
+  fog: ['ev_spores', 'ev_whisper', 'ev_wisps', 'ev_fisher'],
+  citadel: ['ev_patrol', 'ev_child', 'ev_vein', 'ev_combs'],
+  rust: ['ev_vultures', 'ev_dice', 'ev_star', 'ev_duststorm']
 }

@@ -48,7 +48,9 @@ export const CODEX = {
   strings: { icon: 'cable', title: t('Струните', 'The Strings'), text: t('Нерви, които свързват всяко дете в Хорала със звяра. Прережи ли ги, Цитаделата престава да чува децата.', 'Nerves binding every child in the Choir to the beast. Cut them and the Citadel stops hearing the children.') },
   tuning: { icon: 'tune', title: t('Камертонът', 'The Fork'), text: t('Който държи камертона, държи ритъма на Хорала. Ксера никога не се разделя с него. Освен ако не иска.', 'Whoever holds the fork holds the Choir’s rhythm. Xera never parts with it. Unless she wants to.') },
   echoes: { icon: 'diamond', title: t('Ехотата', 'The Echoes'), text: t('Песен, застинала в кристал. Падат от раните на Цитаделите, растат в мицела, пазят се в архивите. Всяко ехо прави гласа ти по-силен.', 'Song frozen into crystal. They fall from Citadel wounds, grow in the mycelium, are kept in archives. Each echo makes your voice stronger.') },
-  janek: { icon: 'military_tech', title: t('Железния Янек', 'Iron Janek'), text: t('Шампионът на „Желязната вдовица“. Не е губил двубой от единадесет години. Мами на зарове.', 'Champion of the Iron Widow. Undefeated in eleven years. Cheats at dice.') }
+  janek: { icon: 'military_tech', title: t('Железния Янек', 'Iron Janek'), text: t('Шампионът на „Желязната вдовица“. Не е губил двубой от единадесет години. Мами на зарове.', 'Champion of the Iron Widow. Undefeated in eleven years. Cheats at dice.') },
+  wisps: { icon: 'flare', title: t('Блуждаещите светлини', 'The Wisps'), text: t('Колонии от светещи спори, които се хранят с топлина. Подражават на най-скъпия ти спомен, за да те примамят навътре в мъглата. Който ги погледне със сянката си, вижда какво са всъщност: хиляди мънички, гладни звезди.', 'Colonies of glowing spores that feed on warmth. They mimic your dearest memory to lure you deeper into the fog. Whoever looks at them with their shadow sees what they truly are: thousands of tiny, hungry stars.') },
+  fisher: { icon: 'phishing', title: t('Слепият рибар', 'The Blind Fisher'), text: t('Никой не знае откога плава над мъглата. Ръждивите казват, че е бил Певец, избягал от Цитаделата. Певците казват, че е бил Ръждив, който се научил да слуша. Самият той твърди, че просто чака някого.', 'No one knows how long he has drifted above the fog. The Rustfolk say he was a Singer who fled the Citadel. The Singers say he was one of the Rustfolk who learned to listen. He himself claims he is simply waiting for someone.') }
 }
 
 export const ENDINGS = {
@@ -62,4 +64,18 @@ export const ENDINGS = {
   silence: { icon: 'volume_off', color: '#9aa4b8', title: t('Мълчание', 'Silence'), tone: t('Тъжен', 'Sad'), epigraph: t('Той пее за теб.', 'He sings for you.') },
   mother: { icon: 'all_inclusive', color: '#c86bff', title: t('Гласът на Ирис', 'The Voice of Iris'), tone: t('Таен', 'Secret'), epigraph: t('Пораснал си.', 'You’ve grown.') },
   lost: { icon: 'notifications_off', color: '#6b7488', title: t('Последният звън', 'The Last Toll'), tone: t('Смърт', 'Death'), epigraph: t('Три кратки, един дълъг.', 'Three short, one long.') }
+}
+
+// Подсказки за още неоткритите финали (страница „Финали“)
+export const ENDING_HINTS = {
+  freewind: t('Прережи струните и освободи Тео, преди да застанеш пред бурята.', 'Cut the strings and free Theo before you face the storm.'),
+  chorus: t('Три гласа, застинали в кристал, и брат, който вече е свободен.', 'Three voices frozen in crystal, and a brother already free.'),
+  root: t('Мъглата има корени. Понякога пътят е надолу.', 'The fog has roots. Sometimes the way is down.'),
+  zenith: t('Най-високият тон е над бурята. Научи Песента на подема.', 'The highest note lies above the storm. Learn the Rising Song.'),
+  beneath: t('Довери се на слепеца и не го губи до самия край.', 'Trust the blind man, and do not lose him before the very end.'),
+  matron: t('Някой трябва да държи камертона.', 'Someone has to hold the fork.'),
+  fall: t('Харпунът на Ръждивите лети далеч.', 'The Rustfolk harpoon flies far.'),
+  silence: t('Какво остава от певица, изгубила гласа си?', 'What is left of a singer who has lost her voice?'),
+  mother: t('Слез в мъглата и остани там, където те чакат.', 'Go down into the fog and stay where someone is waiting.'),
+  lost: t('Този край те намира сам.', 'This ending finds you on its own.')
 }

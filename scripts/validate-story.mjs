@@ -1,14 +1,16 @@
 // Проверка на историята: липсващи връзки, преводи, достижимост и баланс на битките.
 // Употреба: npm run validate [-- smart]
 import { build } from 'esbuild'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 const out = mkdtempSync(join(tmpdir(), 'citadels-'))
-await build({ entryPoints: ['src/story/story.js', 'src/story/battle.js', 'src/story/lore.js'], bundle: true, format: 'esm', outdir: out, logLevel: 'warning' })
+await build({ entryPoints: ['src/story/story.js', 'src/story/battle.js', 'src/story/lore.js', 'src/story/achievements.js'], bundle: true, format: 'esm', outdir: out, logLevel: 'warning' })
 const { NODES, START, EVENT_ZONES, sceneZone } = await import(join(out, 'story.js'))
 const { createBattle, act } = await import(join(out, 'battle.js'))
-const { QUESTS } = await import(join(out, 'lore.js'))
+const { QUESTS, ITEMS, CODEX, ENDINGS, ENDING_HINTS } = await import(join(out, 'lore.js'))
+const { ACHIEVEMENTS } = await import(join(out, 'achievements.js'))
+const ICONS = new Set(JSON.parse(readFileSync('src/css/fonts/icons.json', 'utf8')))
 const ids = new Set(Object.keys(NODES)); const errs = []
 const tg = c => [c.to, c.check?.pass, c.check?.fail, ...(c.random || []).map(r => r.to), c.battle?.win, c.battle?.lose, c.battle?.flee, c.puzzle?.pass, c.puzzle?.fail].filter(Boolean)
 let wbg = 0, wen = 0
@@ -26,6 +28,12 @@ for (const [id, n] of Object.entries(NODES)) {
   if (n.fx?.quest) for (const q of Object.keys(n.fx.quest)) if (!QUESTS[q]) errs.push('quest ' + q)
 }
 for (const z of Object.values(EVENT_ZONES)) for (const e of z) if (!ids.has(e)) errs.push('event ' + e)
+// всяка иконка трябва да е в изрязания шрифт (иначе: npm run icons)
+const icon = (where, name) => { if (name && !ICONS.has(name)) errs.push(`icon "${name}" (${where}) не е в шрифта - пусни npm run icons`) }
+for (const [id, n] of Object.entries(NODES)) for (const c of n.choices || []) icon(id, c.icon)
+for (const [k, v] of Object.entries({ ...ITEMS, ...CODEX, ...QUESTS, ...ENDINGS, ...ACHIEVEMENTS })) icon(k, v.icon)
+for (const k of Object.keys(ENDINGS)) if (!ENDING_HINTS[k]?.en || !ENDING_HINTS[k]?.bg) errs.push('hint ' + k)
+for (const [k, a] of Object.entries(ACHIEVEMENTS)) if (!a.title?.en || !a.desc?.bg || typeof a.test !== 'function') errs.push('achievement ' + k)
 console.log('nodes', ids.size, 'errors', errs.slice(0, 20), 'words bg', wbg, 'en', wen)
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
